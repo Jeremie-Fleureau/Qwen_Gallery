@@ -1,0 +1,378 @@
+<svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- gradients -->
+    <radialGradient id="bg" cx="50%" cy="42%" r="80%">
+      <stop offset="0%" stop-color="#5d3f17"/>
+      <stop offset="60%" stop-color="#3a270e"/>
+      <stop offset="100%" stop-color="#1d1305"/>
+    </radialGradient>
+    <radialGradient id="vig" cx="50%" cy="45%" r="72%">
+      <stop offset="0%" stop-color="#000" stop-opacity="0"/>
+      <stop offset="78%" stop-color="#000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000" stop-opacity=".55"/>
+    </radialGradient>
+    <radialGradient id="cellIn" cx="50%" cy="42%" r="70%">
+      <stop offset="0%" stop-color="#a5762a"/>
+      <stop offset="70%" stop-color="#6e4a15"/>
+      <stop offset="100%" stop-color="#4a3210"/>
+    </radialGradient>
+    <radialGradient id="honeyGrad" cx="45%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#ffd35e"/>
+      <stop offset="100%" stop-color="#a86a10"/>
+    </radialGradient>
+    <radialGradient id="jellyGrad" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#fffbe9"/>
+      <stop offset="100%" stop-color="#e9d8a8" stop-opacity=".4"/>
+    </radialGradient>
+    <linearGradient id="eggGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fffef6"/>
+      <stop offset="70%" stop-color="#f4ecd2"/>
+      <stop offset="100%" stop-color="#d9cba4"/>
+    </linearGradient>
+    <linearGradient id="abdGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffd45c"/>
+      <stop offset="55%" stop-color="#eda31c"/>
+      <stop offset="100%" stop-color="#b06e0c"/>
+    </linearGradient>
+    <radialGradient id="thoGrad" cx="40%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#d29a44"/>
+      <stop offset="70%" stop-color="#8a5f22"/>
+      <stop offset="100%" stop-color="#5e3f14"/>
+    </radialGradient>
+    <radialGradient id="eyeGrad" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#7a5836"/>
+      <stop offset="60%" stop-color="#33200f"/>
+      <stop offset="100%" stop-color="#150b04"/>
+    </radialGradient>
+    <linearGradient id="wingGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef7ff" stop-opacity=".95"/>
+      <stop offset="100%" stop-color="#b7d4ea" stop-opacity=".35"/>
+    </linearGradient>
+    <radialGradient id="petalGrad" cx="50%" cy="20%" r="90%">
+      <stop offset="0%" stop-color="#f9b8d2"/>
+      <stop offset="100%" stop-color="#d9548e"/>
+    </radialGradient>
+
+    <!-- filters -->
+    <filter id="wax" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>
+      <feColorMatrix in="n" type="matrix"
+        values="0 0 0 0 0.30  0 0 0 0 0.20  0 0 0 0 0.05  0 0 0 0.22 0" result="t"/>
+      <feComposite in="t" in2="SourceGraphic" operator="in" result="tex"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="tex"/></feMerge>
+    </filter>
+    <filter id="fuzz" x="-50%" y="-50%" width="200%" height="200%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.4" numOctaves="3" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="6"/>
+    </filter>
+    <filter id="blur1"><feGaussianBlur stdDeviation="1"/></filter>
+    <filter id="blur3"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="blur6"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="pale">
+      <feColorMatrix type="matrix"
+        values="0.33 0.33 0.33 0 0.16  0.33 0.33 0.33 0 0.15  0.33 0.33 0.33 0 0.12  0 0 0 1 0"/>
+    </filter>
+
+    <!-- hexagons -->
+    <polygon id="hex"   points="0,-95 82.3,-47.5 82.3,47.5 0,95 -82.3,47.5 -82.3,-47.5"/>
+    <polygon id="hexIn" points="0,-78 67.5,-39 67.5,39 0,78 -67.5,39 -67.5,-39"/>
+
+    <!-- full honeycomb -->
+    <g id="comb">
+      <g filter="url(#wax)" stroke="#7c5518" stroke-width="4">
+        <use href="#hex" x="154" y="107" fill="#a9761c"/>
+        <use href="#hex" x="646" y="107" fill="#b17d1f"/>
+        <use href="#hex" x="154" y="393" fill="#a06f1a"/>
+        <use href="#hex" x="646" y="393" fill="#a9761c"/>
+        <use href="#hex" x="236" y="250" fill="#c08a24"/>
+        <use href="#hex" x="564" y="250" fill="#c08a24"/>
+        <use href="#hex" x="482" y="107" fill="#c9942b"/>
+        <use href="#hex" x="318" y="107" fill="#c9942b"/>
+        <use href="#hex" x="482" y="393" fill="#c9942b"/>
+        <use href="#hex" x="318" y="393" fill="#c9942b"/>
+        <use href="#hex" x="400" y="250" fill="#ecb850" stroke="#8a5f1e" stroke-width="6"/>
+      </g>
+      <use href="#hexIn" x="154" y="107" fill="#5a3c11"/>
+      <use href="#hexIn" x="646" y="107" fill="#5a3c11"/>
+      <use href="#hexIn" x="154" y="393" fill="#5a3c11"/>
+      <use href="#hexIn" x="646" y="393" fill="#5a3c11"/>
+      <use href="#hexIn" x="236" y="250" fill="#5f3f10"/>
+      <use href="#hexIn" x="482" y="107" fill="#5f3f10"/>
+      <use href="#hexIn" x="318" y="107" fill="#5f3f10"/>
+      <use href="#hexIn" x="482" y="393" fill="#5f3f10"/>
+      <!-- honey-filled cells -->
+      <use href="#hexIn" x="564" y="250" fill="url(#honeyGrad)"/>
+      <ellipse cx="548" cy="228" rx="20" ry="8" fill="#fff" opacity=".35" filter="url(#blur3)"/>
+      <use href="#hexIn" x="318" y="393" fill="url(#honeyGrad)"/>
+      <ellipse cx="302" cy="371" rx="20" ry="8" fill="#fff" opacity=".3" filter="url(#blur3)"/>
+      <!-- centre cell -->
+      <use href="#hexIn" x="400" y="250" fill="url(#cellIn)"/>
+      <use href="#hexIn" transform="translate(400,259) scale(0.8)" fill="#54380f" opacity=".9"/>
+      <path d="M 332.5 211 L 400 172 L 467.5 211" fill="none" stroke="#ffe9ad" stroke-width="3" opacity=".5"/>
+      <path d="M 332.5 289 L 400 328 L 467.5 289" fill="none" stroke="#3a2708" stroke-width="4" opacity=".6"/>
+    </g>
+
+    <!-- realistic adult bee (SMIL wings so <use> instances animate)
+         body faces +x : head right, abdomen left (negative x) -->
+    <g id="beeAdult">
+      <!-- far (background) wing pair, behind the body -->
+      <g opacity=".45">
+        <animateTransform attributeName="transform" type="rotate"
+          values="-12 2 -4;14 2 -4;-12 2 -4" dur="0.13s" begin="-0.065s" repeatCount="indefinite"/>
+        <g transform="translate(-2,-2) scale(0.9)">
+          <path d="M4,-6 C-4,-19 -28,-25 -44,-17 C-48,-11 -32,-2 -8,-2 C-2,-2 4,-4 4,-6 Z"
+                fill="url(#wingGrad)" stroke="#a9c8de" stroke-width=".8"/>
+        </g>
+      </g>
+
+      <g stroke="#2b1c0d" stroke-width="2.2" fill="none" stroke-linecap="round">
+        <path d="M-3,9 q-7,6 -6,13 l4,3"/>
+        <path d="M4,10 q-5,7 -1,13 l5,3"/>
+        <path d="M11,10 q0,8 4,12 l4,2"/>
+      </g>
+
+      <!-- abdomen (negative x, behind thorax) -->
+      <clipPath id="abdClip"><ellipse cx="-16" cy="0" rx="21" ry="13"/></clipPath>
+      <ellipse cx="-16" cy="0" rx="21" ry="13" fill="url(#abdGrad)"/>
+      <g clip-path="url(#abdClip)">
+        <rect x="-32" y="-14" width="7" height="28" fill="#2e1f0e" opacity=".9"/>
+        <rect x="-21" y="-14" width="7" height="28" fill="#2e1f0e" opacity=".9"/>
+        <rect x="-10" y="-14" width="7" height="28" fill="#2e1f0e" opacity=".9"/>
+        <ellipse cx="-18" cy="-7" rx="12" ry="4" fill="#ffe9a8" opacity=".35" filter="url(#blur1)"/>
+      </g>
+      <path d="M-37,-2.5 L-50,0 L-37,2.5 Z" fill="#2e1f0e"/>
+
+      <!-- fuzzy thorax -->
+      <circle cx="6" cy="-1" r="13" fill="url(#thoGrad)" filter="url(#fuzz)"/>
+      <circle cx="6" cy="-1" r="14.5" fill="none" stroke="#f2cf7e" stroke-width="2.5"
+              stroke-dasharray="1.5 3" opacity=".8" filter="url(#blur1)"/>
+      <circle cx="6" cy="-1" r="13.5" fill="none" stroke="#7c5518" stroke-width="2"
+              stroke-dasharray="1 4" opacity=".7"/>
+
+      <!-- head -->
+      <ellipse cx="24" cy="-2" rx="9" ry="8.5" fill="#33230f"/>
+      <ellipse cx="27.5" cy="-4" rx="4.2" ry="5.2" fill="url(#eyeGrad)"/>
+      <circle cx="29" cy="-6.5" r="1.2" fill="#fff" opacity=".85"/>
+      <path d="M29,-8 C33,-15 39,-17 44,-15" stroke="#2e2013" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M26,-10 C28,-18 33,-21 38,-21" stroke="#2e2013" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M30,4 q4,3 3,6" stroke="#2e2013" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+      <!-- near (foreground) wing pair, attached at thorax, sweeping BACK over the abdomen -->
+      <g>
+        <animateTransform attributeName="transform" type="rotate"
+          values="-18 2 -4;22 2 -4;-18 2 -4" dur="0.13s" repeatCount="indefinite"/>
+        <!-- hindwing (small) -->
+        <path d="M2,-4 C-2,-13 -16,-15 -23,-9 C-23,-5 -12,-1 -2,-2 Z"
+              fill="url(#wingGrad)" stroke="#a9c8de" stroke-width=".7" opacity=".8"/>
+        <!-- forewing (large) -->
+        <path d="M4,-6 C-4,-19 -28,-25 -44,-17 C-48,-11 -32,-2 -8,-2 C-2,-2 4,-4 4,-6 Z"
+              fill="url(#wingGrad)" stroke="#a9c8de" stroke-width=".8"/>
+        <path d="M-2,-7 C-14,-15 -28,-19 -41,-16 M-8,-5 C-18,-9 -28,-13 -38,-13"
+              fill="none" stroke="#9dbcd4" stroke-width=".6" opacity=".8"/>
+      </g>
+    </g>
+
+    <!-- flower -->
+    <g id="flower">
+      <g>
+        <ellipse cx="0" cy="-17" rx="7.5" ry="13" fill="url(#petalGrad)" transform="rotate(0)"/>
+        <ellipse cx="0" cy="-17" rx="7.5" ry="13" fill="url(#petalGrad)" transform="rotate(45)"/>
+        <ellipse cx="0" cy="-17" rx="7.5" ry="13" fill="url(#petalGrad)" transform="rotate(90)"/>
+        <ellipse cx="0" cy="-17" rx="7.5" ry="13" fill="url(#petalGrad)" transform="rotate(135)"/>
+        <ellipse cx="0" cy="-17" rx="7.5" ry="13" fill="url(#petalGrad)" transform="rotate(180)"/>
+        <ellipse cx="0" cy="-17" rx="7.5" ry="13" fill="url(#petalGrad)" transform="rotate(225)"/>
+        <ellipse cx="0" cy="-17" rx="7.5" ry="13" fill="url(#petalGrad)" transform="rotate(270)"/>
+        <ellipse cx="0" cy="-17" rx="7.5" ry="13" fill="url(#petalGrad)" transform="rotate(315)"/>
+      </g>
+      <circle r="7" fill="#f2b632"/>
+      <circle r="7" fill="none" stroke="#c9871a" stroke-width="2.5" stroke-dasharray="1 2.5"/>
+      <circle r="2.5" fill="#a86a10"/>
+    </g>
+  </defs>
+
+  <style>
+    .scene{opacity:0;animation:cyc 25s linear infinite}
+    @keyframes cyc{0%{opacity:0}3%{opacity:1}17%{opacity:1}20%{opacity:0}100%{opacity:0}}
+    .s1{animation-delay:0s}.s2{animation-delay:-20s}.s3{animation-delay:-15s}
+    .s4{animation-delay:-10s}.s5{animation-delay:-5s}
+    .s1 .a{animation-delay:0s}.s2 .a{animation-delay:-20s}
+    .s3 .a{animation-delay:-15s}.s4 .a{animation-delay:-10s}.s5 .a{animation-delay:-5s}
+
+    .eggwob{transform-box:fill-box;transform-origin:50% 100%;animation:wob 3s ease-in-out infinite}
+    @keyframes wob{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+    .shimmer{animation:shim 2.4s ease-in-out infinite}
+    @keyframes shim{0%,100%{opacity:.65}50%{opacity:1}}
+
+    .wig{transform-box:fill-box;transform-origin:50% 90%;animation:wig 2.4s ease-in-out infinite}
+    @keyframes wig{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+    .seg{transform-box:fill-box;transform-origin:center;animation:pulse 1.6s ease-in-out infinite}
+    @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15,1.3)}}
+
+    .pupain{animation:pupain 5s ease-in-out infinite}
+    @keyframes pupain{0%,40%{opacity:0}70%,100%{opacity:1}}
+    .pad{transform-box:fill-box;transform-origin:100% 50%;animation:pad 5s ease-in-out infinite}
+    @keyframes pad{0%,45%{transform:scale(.25,1)}75%,100%{transform:scale(1,1)}}
+    .capdown{transform-box:fill-box;transform-origin:center;animation:capdown 5s ease-in-out infinite}
+    @keyframes capdown{0%,55%{transform:translateY(-175px);opacity:0}62%{opacity:1}82%,100%{transform:translateY(0);opacity:1}}
+
+    .cappop{transform-box:fill-box;transform-origin:center;animation:cappop 5s ease-out infinite}
+    @keyframes cappop{0%,22%{transform:translate(0,0) rotate(0);opacity:1}55%,100%{transform:translate(70px,-140px) rotate(35deg);opacity:0}}
+    .rise{animation:rise 5s ease-in-out infinite}
+    @keyframes rise{0%,28%{transform:translate(0,12px)}100%{transform:translate(8,-150px)}}
+    .tint{animation:tint 5s ease-out infinite}
+    @keyframes tint{0%,18%{opacity:.95}70%,100%{opacity:0}}
+    .crumb{animation:crumb 5s ease-in infinite}
+    @keyframes crumb{0%,22%{transform:translate(0,0);opacity:0}30%{opacity:1}60%,100%{transform:translate(-14px,60px);opacity:0}}
+
+    .bob{animation:bob 1.6s ease-in-out infinite}
+    @keyframes bob{0%,100%{transform:translateY(-5px)}50%{transform:translateY(5px)}}
+    .sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 3.2s ease-in-out infinite}
+    .sway2{animation-duration:3.9s;animation-delay:-1.2s}
+    .sway3{animation-duration:2.7s;animation-delay:-.6s}
+    @keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+    .floatp{animation:floatp 3s linear infinite}
+    @keyframes floatp{0%{transform:translateY(0);opacity:0}25%{opacity:.9}100%{transform:translateY(-90px);opacity:0}}
+  </style>
+
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="120" cy="90" r="40" fill="#f4c542" opacity=".07" filter="url(#blur6)"/>
+  <circle cx="700" cy="420" r="55" fill="#f4c542" opacity=".06" filter="url(#blur6)"/>
+  <circle cx="660" cy="70" r="28" fill="#ffdf8a" opacity=".08" filter="url(#blur6)"/>
+
+  <!-- ============ SHOT 1 · EGG ============ -->
+  <g class="scene s1">
+    <use href="#comb"/>
+    <ellipse cx="400" cy="312" rx="46" ry="9" fill="url(#jellyGrad)" filter="url(#blur1)"/>
+    <ellipse cx="386" cy="309" rx="14" ry="3" fill="#fff" opacity=".5" filter="url(#blur1)" class="shimmer"/>
+    <ellipse cx="399" cy="310" rx="12" ry="4" fill="#3a2708" opacity=".45" filter="url(#blur1)"/>
+    <g class="a eggwob">
+      <path d="M396,308 C389,299 388,286 394,276 C397,272 402,272 403,277 C405,288 404,299 401,308 Z"
+            fill="url(#eggGrad)" stroke="#dccda6" stroke-width=".8"/>
+      <path d="M396,282 C394,290 394,298 396,304" stroke="#fff" stroke-width="1.5" fill="none" opacity=".6" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- ============ SHOT 2 · LARVA ============ -->
+  <g class="scene s2">
+    <use href="#comb"/>
+    <ellipse cx="395" cy="316" rx="55" ry="9" fill="url(#jellyGrad)" filter="url(#blur1)"/>
+    <ellipse cx="392" cy="315" rx="52" ry="7" fill="#3a2708" opacity=".4" filter="url(#blur3)"/>
+    <g class="a wig">
+      <path d="M345,238 C334,262 338,290 362,303 C384,315 414,315 433,301"
+            fill="none" stroke="#f4ead0" stroke-width="26" stroke-linecap="round"/>
+      <path d="M350,246 C342,266 348,286 368,297 C388,307 412,307 428,298"
+            fill="none" stroke="#c9ae83" stroke-width="7" opacity=".45" filter="url(#blur1)"/>
+      <g stroke="#dcc9a0" stroke-width="1.6" fill="none" opacity=".65">
+        <path d="M335,255 q11,5 20,3"/>
+        <path d="M336,272 q11,6 20,5"/>
+        <path d="M342,288 q10,7 19,7"/>
+        <path d="M358,300 q9,7 18,7"/>
+        <path d="M378,308 q8,6 17,5"/>
+        <path d="M398,311 q8,5 17,3"/>
+        <path d="M417,308 q7,4 15,1"/>
+      </g>
+      <g filter="url(#blur1)" fill="#fffdf2">
+        <ellipse class="seg" cx="341" cy="252" rx="5" ry="9" opacity=".4" style="animation-delay:-.9s"/>
+        <ellipse class="seg" cx="344" cy="270" rx="6" ry="9" opacity=".4" style="animation-delay:-.7s"/>
+        <ellipse class="seg" cx="352" cy="286" rx="6" ry="9" opacity=".4" style="animation-delay:-.5s"/>
+        <ellipse class="seg" cx="366" cy="297" rx="7" ry="8" opacity=".4" style="animation-delay:-.3s"/>
+        <ellipse class="seg" cx="384" cy="303" rx="7" ry="8" opacity=".4" style="animation-delay:-.15s"/>
+        <ellipse class="seg" cx="403" cy="304" rx="7" ry="8" opacity=".4" style="animation-delay:0s"/>
+      </g>
+      <circle cx="434" cy="300" r="9.5" fill="#e8d2a0"/>
+      <path d="M427,293 a9.5,9.5 0 0 1 13,2" fill="none" stroke="#c9a86b" stroke-width="2"/>
+      <circle cx="438" cy="297" r="1.3" fill="#7c5f33"/>
+      <circle cx="436" cy="304" r="1.3" fill="#7c5f33"/>
+    </g>
+  </g>
+
+  <!-- ============ SHOT 3 · PUPA ============ -->
+  <g class="scene s3">
+    <use href="#comb"/>
+    <g class="a pupain">
+      <ellipse cx="395" cy="312" rx="50" ry="8" fill="#3a2708" opacity=".4" filter="url(#blur3)"/>
+      <path d="M346,295 C344,275 352,258 370,251 C388,244 410,244 424,254"
+            fill="none" stroke="#efe4c4" stroke-width="24" stroke-linecap="round"/>
+      <g stroke="#d8c9a0" stroke-width="1.5" fill="none" opacity=".7">
+        <path d="M340,282 q10,6 18,5"/>
+        <path d="M344,266 q10,7 18,7"/>
+        <path d="M356,253 q9,8 17,8"/>
+        <path d="M374,246 q7,8 15,8"/>
+        <path d="M392,244 q6,8 14,7"/>
+      </g>
+      <path class="a pad" d="M404,252 q-20,-2 -33,9 q16,5 31,0 Z" fill="#e6dab4" stroke="#d0c094" stroke-width="1"/>
+      <g stroke="#d8c9a0" stroke-width="2" fill="none" stroke-linecap="round">
+        <path d="M418,266 q3,7 -2,10"/>
+        <path d="M411,269 q2,7 -3,10"/>
+        <path d="M434,252 q7,-3 9,-8"/>
+      </g>
+      <ellipse cx="428" cy="258" rx="10" ry="9" fill="#efe4c4"/>
+      <circle cx="432" cy="255" r="4.2" fill="#f2ead2">
+        <animate attributeName="fill" values="#f2ead2;#c96f6f;#241026"
+                 keyTimes="0;0.55;1" dur="5s" begin="-15s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+    <g class="a capdown">
+      <use href="#hexIn" x="400" y="250" fill="#d8a94f" stroke="#8a5f1e" stroke-width="4" stroke-linejoin="round"/>
+      <ellipse cx="400" cy="238" rx="50" ry="42" fill="#eec26a" opacity=".55" filter="url(#blur3)"/>
+      <ellipse cx="388" cy="226" rx="18" ry="8" fill="#fff" opacity=".3" filter="url(#blur3)"/>
+    </g>
+  </g>
+
+  <!-- ============ SHOT 4 · EMERGING ============ -->
+  <g class="scene s4">
+    <use href="#comb"/>
+    <g class="a rise">
+      <use href="#beeAdult" transform="translate(396,252) scale(0.95)"/>
+      <use href="#beeAdult" class="a tint" transform="translate(396,252) scale(0.95)" filter="url(#pale)"/>
+    </g>
+    <circle class="a crumb" cx="420" cy="230" r="3" fill="#d8a94f"/>
+    <circle class="a crumb" cx="438" cy="248" r="2" fill="#c9993f" style="animation-delay:-10.3s"/>
+    <g class="a cappop">
+      <use href="#hexIn" x="400" y="250" fill="#d8a94f" stroke="#8a5f1e" stroke-width="4" stroke-linejoin="round"/>
+      <ellipse cx="392" cy="238" rx="26" ry="18" fill="#eec26a" opacity=".6" filter="url(#blur3)"/>
+    </g>
+  </g>
+
+  <!-- ============ SHOT 5 · ADULT / FLIGHT ============ -->
+  <g class="scene s5">
+    <use href="#comb" transform="translate(400,250) scale(1.35) translate(-400,-250)"
+         filter="url(#blur6)" opacity=".35"/>
+    <g transform="translate(150,410)">
+      <g class="sway">
+        <path d="M0,20 q-6,40 2,80" stroke="#4c7a2b" stroke-width="5" fill="none"/>
+        <path d="M-2,60 q-18,-4 -24,10 q16,6 24,-4 Z" fill="#558a30"/>
+        <use href="#flower"/>
+      </g>
+    </g>
+    <g transform="translate(410,440) scale(0.85)">
+      <g class="sway sway2">
+        <path d="M0,20 q6,30 -2,60" stroke="#4c7a2b" stroke-width="5" fill="none"/>
+        <path d="M2,50 q18,-4 24,10 q-16,6 -24,-4 Z" fill="#558a30"/>
+        <use href="#flower"/>
+      </g>
+    </g>
+    <g transform="translate(655,395) scale(1.1)">
+      <g class="sway sway3">
+        <path d="M0,18 q-4,45 2,85" stroke="#4c7a2b" stroke-width="5" fill="none"/>
+        <path d="M-2,55 q-18,-4 -24,10 q16,6 24,-4 Z" fill="#558a30"/>
+        <use href="#flower"/>
+      </g>
+    </g>
+    <g>
+      <animateMotion dur="5s" begin="-5s" repeatCount="indefinite" rotate="auto"
+        path="M-80,320 C80,160 200,380 380,240 C520,130 640,330 880,190"/>
+      <g class="bob">
+        <use href="#beeAdult" transform="scale(1.1)"/>
+      </g>
+    </g>
+    <circle class="floatp" cx="250" cy="420" r="2.5" fill="#ffe08a" style="animation-delay:-.4s"/>
+    <circle class="floatp" cx="500" cy="450" r="2" fill="#ffe08a" style="animation-delay:-1.6s"/>
+    <circle class="floatp" cx="620" cy="410" r="2.5" fill="#ffdf8a" style="animation-delay:-2.5s"/>
+  </g>
+
+  <!-- atmosphere -->
+  <polygon points="150,0 320,0 90,500 -60,500" fill="#fff" opacity=".045" filter="url(#blur6)"/>
+  <polygon points="480,0 560,0 330,500 260,500" fill="#fff" opacity=".03" filter="url(#blur6)"/>
+  <rect width="800" height="500" fill="url(#vig)"/>
+</svg>
