@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Voxel House — SVG Texture Pack</title>
+  <style>
+    body { margin: 0; overflow: hidden; }
+    #hint {
+      position: fixed; top: 10px; left: 10px; color: white;
+      font-family: sans-serif; font-size: 14px;
+      background: rgba(0,0,0,0.4); padding: 8px 12px; border-radius: 6px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+<div id="hint">🖱️ Drag to orbit &nbsp;|&nbsp; Scroll to zoom</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ════════════════════════════════════════════════════════
+//  SVG TEXTURE PACK — each texture is a generated 16x16 SVG
+// ════════════════════════════════════════════════════════
+
+function seeded(seed) {
+  let s = seed >>> 0 || 1;
+  return function () {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+
+// Builds an SVG data-URI texture by running drawFn(px, rand)
+function svgTexture(seed, drawFn) {
+  const rand = seeded(seed);
+  let rects = '';
+  const px = (x, y, color, w = 1, h = 1) =>
+    rects += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}"/>`;
+  drawFn(px, rand);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" shape-rendering="crispEdges">${rects}</svg>`;
+  const t = new THREE.TextureLoader().load('data:image/svg+xml;utf8,' + encodeURIComponent(svg));
+  t.magFilter = THREE.NearestFilter;   // crisp pixels, no blur
+  t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  return t;
+}
+
+// Fills all 256 pixels with base color + random noise
+function noiseFill(px, rand, rgb, jitter) {
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const j = (rand() - 0.5) * 2 * jitter;
+      px(x, y, `rgb(${clamp(rgb[0]+j)},${clamp(rgb[1]+j)},${clamp(rgb[2]+j)})`);
+    }
+}
+
+const T = {};
+
+// 🌿 Grass top — noisy green
+T.grassTop = svgTexture(101, (px, rand) => noiseFill(px, rand, [86, 160, 66], 26));
+
+// 🟫 Dirt — noisy brown
+T.dirt = svgTexture(102, (px, rand) => noiseFill(px, rand, [134, 96, 60], 24));
+
+// 🌿 Grass side — dirt with ragged green fringe on top
+T.grassSide = svgTexture(103, (px, rand) => {
+  noiseFill(px, rand, [134, 96, 60], 24);
+  for (let x = 0; x < 16; x++) {
+    const depth = 2 + Math.floor(rand() * 3);
+    for (let y = 0; y < depth; y++) {
+      const j = (rand() - 0.5) * 34;
+      px(x, y, `rgb(${clamp(86+j)},${clamp(160+j)},${clamp(66+j)})`);
+    }
+  }
+});
+
+// 🪵 Log side — vertical bark stripes + dark streaks
+T.logSide = svgTexture(104, (px, rand) => {
+  const cols = [];
+  for (let x = 0; x < 16; x++)
+    cols.push([110, 78, 48].map(c => c + (rand() - 0.5) * 36));
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const j = (rand() - 0.5) * 14;
+      px(x, y, `rgb(${clamp(cols[x][0]+j)},${clamp(cols[x][1]+j)},${clamp(cols[x][2]+j)})`);
+    }
+  for (let i = 0; i < 5; i++) {
+    const sx = Math.floor(rand() * 16);
+    px(sx, Math.floor(rand() * 12), 'rgba(60,40,20,0.55)', 1, 2 + Math.floor(rand() * 3));
+  }
+});
+
+// 🪵 Log top — concentric tree rings
+T.logTop = svgTexture(105, (px, rand) => {
+  noiseFill(px, rand, [180, 142, 92], 14);
+  const ring = (x0, y0, w, h, c) => {
+    px(x0, y0, c, w, 1); px(x0, y0 + h - 1, c, w, 1);
+    px(x0, y0, c, 1, h); px(x0 + w - 1, y0, c, 1, h);
+  };
+  ring(3, 3, 10, 10, 'rgb(124,90,54)');
+  ring(6, 6, 4, 4, 'rgb(124,90,54)');
+  px(7, 7, 'rgb(92,66,38)', 2, 2);
+});
+
+// 🧱 Wooden planks (walls) — noise + horizontal plank seams
+T.plank = svgTexture(106, (px, rand) => {
+  noiseFill(px, rand, [198, 160, 112], 18);
+  [3, 7, 11, 15].forEach(y => {
+    for (let x = 0; x < 16; x++) {
+      const j = (rand() - 0.5) * 12;
+      px(x, y, `rgb(${clamp(148+j)},${clamp(114+j)},${clamp(76+j)})`);
+    }
+  });
+});
+
+// 🔴 Roof shingles — noise + seams + staggered joints
+T.roof = svgTexture(107, (px, rand) => {
+  noiseFill(px, rand, [172, 52, 42], 22);
+  [3, 7, 11, 15].forEach(y => {
+    for (let x = 0; x < 16; x++) px(x, y, 'rgba(0,0,0,0.28)');
+  });
+  for (let row = 0; row < 4; row++) {
+    const off = (row % 2) * 2;
+    for (let x = off; x < 16; x += 4) px(x, row * 4 + 1, 'rgba(0,0,0,0.22)', 1, 2);
+  }
+});
+
+// 🪨 Stone — chunky gray noise + dark flecks
+T.stone = svgTexture(108, (px, rand) => {
+  noiseFill(px, rand, [142, 142, 142], 32);
+  for (let i = 0; i < 7; i++) {
+    const c = 95 + rand() * 25;
+    px(Math.floor(rand() * 15), Math.floor(rand() * 15),
+       `rgb(${c|0},${c|0},${c|0})`, 1 + Math.floor(rand() * 2), 1);
+  }
+});
+
+// 🪟 Glass — translucent pane, bright frame, diagonal shine
+T.glass = svgTexture(109, (px) => {
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) px(x, y, 'rgba(200,230,255,0.16)');
+  for (let i = 0; i < 16; i++) {
+    px(i, 0, 'rgba(235,248,255,0.9)'); px(i, 15, 'rgba(235,248,255,0.9)');
+    px(0, i, 'rgba(235,248,255,0.9)'); px(15, i, 'rgba(235,248,255,0.9)');
+  }
+  for (let i = 2; i < 8; i++) px(i, 10 - i, 'rgba(255,255,255,0.5)');
+});
+
+// 🚪 Door — dark planks, border frame, knob
+T.door = svgTexture(110, (px, rand) => {
+  noiseFill(px, rand, [122, 82, 50], 14);
+  [4, 8, 12].forEach(y => { for (let x = 0; x < 16; x++) px(x, y, 'rgba(0,0,0,0.3)'); });
+  for (let i = 0; i < 16; i++) {
+    px(i, 0, 'rgb(70,46,26)'); px(i, 15, 'rgb(70,46,26)');
+    px(0, i, 'rgb(70,46,26)'); px(15, i, 'rgb(70,46,26)');
+  }
+  px(12, 8, 'rgb(30,30,30)');
+  px(12, 7, 'rgb(190,160,60)');
+});
+
+// 🍃 Leaves — heavy green noise + dark holes
+T.leaf = svgTexture(111, (px, rand) => {
+  noiseFill(px, rand, [50, 114, 50], 30);
+  for (let i = 0; i < 22; i++)
+    px(Math.floor(rand() * 16), Math.floor(rand() * 16), 'rgba(22,62,24,0.85)');
+});
+
+// ════════════════════════════════════════════════════════
+//  MATERIALS (box face order: +x -x +y -y +z -z)
+// ════════════════════════════════════════════════════════
+const mat = (map, o = {}) => new THREE.MeshLambertMaterial(Object.assign({ map }, o));
+
+const M = {
+  grass: [mat(T.grassSide), mat(T.grassSide), mat(T.grassTop), mat(T.dirt), mat(T.grassSide), mat(T.grassSide)],
+  log:   [mat(T.logSide), mat(T.logSide), mat(T.logTop), mat(T.logTop), mat(T.logSide), mat(T.logSide)],
+  wall:  mat(T.plank),
+  roof:  mat(T.roof),
+  glass: mat(T.glass, { transparent: true }),
+  door:  mat(T.door),
+  stone: mat(T.stone),
+  leaf:  mat(T.leaf),
+};
+
+// ════════════════════════════════════════════════════════
+//  SCENE
+// ════════════════════════════════════════════════════════
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87CEEB);
+scene.fog = new THREE.Fog(0x87CEEB, 50, 100);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 200);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(devicePixelRatio);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+sun.position.set(20, 30, 10);
+scene.add(sun);
+
+const geo = new THREE.BoxGeometry(1, 1, 1);
+function block(x, y, z, material) {
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x, y + 0.5, z);
+  scene.add(m);
+}
+
+// ── Ground ──
+for (let x = -15; x <= 15; x++)
+  for (let z = -15; z <= 15; z++)
+    block(x, -1, z, M.grass);
+
+// ── Walls ──
+for (let y = 0; y <= 4; y++) {
+  for (let x = -3; x <= 3; x++) {
+    for (let z = -4; z <= 4; z++) {
+      if (z !== -4 && z !== 4 && x !== -3 && x !== 3) continue;
+      let m = M.wall;
+      if (Math.abs(x) === 3 && Math.abs(z) === 4) m = M.log;
+      if (z === -4 && x === 0 && y <= 2) m = M.door;
+      if (y === 2) {
+        if (z === -4 && Math.abs(x) === 2) m = M.glass;
+        if (z === 4 && Math.abs(x) === 2) m = M.glass;
+        if (Math.abs(x) === 3 && z === 0) m = M.glass;
+      }
+      block(x, y, z, m);
+    }
+  }
+}
+
+// ── Floor ──
+for (let x = -3; x <= 3; x++)
+  for (let z = -4; z <= 4; z++)
+    block(x, -0.5, z, M.stone);
+
+// ── Stepped roof ──
+for (let layer = 0; layer <= 3; layer++)
+  for (let x = -4; x <= 4; x++)
+    for (let z = -4 + layer; z <= 4 - layer; z++)
+      block(x, 5 + layer, z, M.roof);
+
+// ── Stone path ──
+for (let z = -5; z >= -10; z--) {
+  block(0, -0.75, z, M.stone);
+  block(-1, -0.75, z, M.stone);
+}
+
+// ── Trees ──
+function tree(tx, tz) {
+  for (let y = 0; y < 4; y++) block(tx, y, tz, M.log);
+  for (let x = -2; x <= 2; x++)
+    for (let z = -2; z <= 2; z++)
+      for (let y = 3; y <= 5; y++)
+        if (Math.abs(x) + Math.abs(z) + (y - 3) < 4)
+          block(tx + x, y, tz + z, M.leaf);
+}
+tree(-8, -5);
+tree(8, 6);
+
+// ════════════════════════════════════════════════════════
+//  ORBIT CONTROLS (drag + scroll, damped)
+// ════════════════════════════════════════════════════════
+const target = new THREE.Vector3(0, 3, 0);
+let theta = 0.8, phi = 1.1, radius = 25;
+let tTheta = theta, tPhi = phi, tRadius = radius;
+let dragging = false, px = 0, py = 0;
+const canvas = renderer.domElement;
+
+canvas.addEventListener('mousedown', e => { dragging = true; px = e.clientX; py = e.clientY; });
+addEventListener('mouseup', () => dragging = false);
+addEventListener('mousemove', e => {
+  if (!dragging) return;
+  tTheta -= (e.clientX - px) * 0.005;
+  tPhi = Math.max(0.15, Math.min(1.5, tPhi - (e.clientY - py) * 0.005));
+  px = e.clientX; py = e.clientY;
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  tRadius = Math.max(8, Math.min(70, tRadius + e.deltaY * 0.03));
+}, { passive: false });
+
+let pinchDist = 0;
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) { dragging = true; px = e.touches[0].clientX; py = e.touches[0].clientY; }
+  else if (e.touches.length === 2) {
+    dragging = false;
+    pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                           e.touches[0].clientY - e.touches[1].clientY);
+  }
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (e.touches.length === 1 && dragging) {
+    tTheta -= (e.touches[0].clientX - px) * 0.005;
+    tPhi = Math.max(0.15, Math.min(1.5, tPhi - (e.touches[0].clientY - py) * 0.005));
+    px = e.touches[0].clientX; py = e.touches[0].clientY;
+  } else if (e.touches.length === 2) {
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                         e.touches[0].clientY - e.touches[1].clientY);
+    tRadius = Math.max(8, Math.min(70, tRadius - (d - pinchDist) * 0.05));
+    pinchDist = d;
+  }
+}, { passive: false });
+canvas.addEventListener('touchend', () => dragging = false);
+
+// ── Render loop ──
+(function animate() {
+  requestAnimationFrame(animate);
+  theta += (tTheta - theta) * 0.12;
+  phi += (tPhi - phi) * 0.12;
+  radius += (tRadius - radius) * 0.12;
+  camera.position.set(
+    target.x + radius * Math.sin(phi) * Math.sin(theta),
+    target.y + radius * Math.cos(phi),
+    target.z + radius * Math.sin(phi) * Math.cos(theta)
+  );
+  camera.lookAt(target);
+  renderer.render(scene, camera);
+})();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
