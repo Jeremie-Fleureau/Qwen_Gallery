@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Life of a Bee</title>
+<style>
+  :root{
+    --wax-dark:#1d1305;
+    --wax-mid:#3a270e;
+    --wax-deep:#5d3f17;
+    --amber:#c9942b;
+    --honey:#ecb850;
+    --glow:#f4c542;
+    --cream:#f4ead0;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+
+  html,body{
+    height:100%;
+    background:var(--wax-dark);
+    font-family:Georgia,'Times New Roman',serif;
+    overflow:hidden;
+  }
+
+  body{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+  }
+
+  /* ---- ambient hive background ---- */
+  .ambience{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    background:
+      radial-gradient(circle at 50% 42%, var(--wax-deep) 0%, var(--wax-mid) 45%, var(--wax-dark) 100%);
+  }
+
+  /* faint honeycomb pattern overlay */
+  .comb-layer{
+    position:fixed;
+    inset:0;
+    z-index:1;
+    opacity:.07;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cg fill='none' stroke='%23ecb850' stroke-width='2'%3E%3Cpolygon points='28,2 54,17 54,48 28,63 2,48 2,17'/%3E%3Cpolygon points='28,52 54,67 54,98 28,113 2,98 2,67'/%3E%3C/g%3E%3C/svg%3E");
+    background-size:56px 100px;
+  }
+
+  /* warm drifting light shafts */
+  .shaft{
+    position:fixed;
+    z-index:1;
+    width:340px;
+    height:160%;
+    top:-30%;
+    background:linear-gradient(90deg,transparent,rgba(255,236,180,.05),transparent);
+    transform:rotate(18deg);
+    filter:blur(14px);
+    animation:drift 14s ease-in-out infinite alternate;
+    pointer-events:none;
+  }
+  .shaft.one{left:8%}
+  .shaft.two{left:55%;animation-delay:-7s;opacity:.7}
+  @keyframes drift{
+    from{transform:rotate(18deg) translateX(-30px)}
+    to{transform:rotate(18deg) translateX(30px)}
+  }
+
+  /* floating pollen motes */
+  .mote{
+    position:fixed;
+    z-index:1;
+    border-radius:50%;
+    background:var(--glow);
+    filter:blur(1px);
+    opacity:0;
+    animation:motes linear infinite;
+    pointer-events:none;
+  }
+  @keyframes motes{
+    0%{transform:translateY(0) translateX(0);opacity:0}
+    15%{opacity:.7}
+    85%{opacity:.4}
+    100%{transform:translateY(-110vh) translateX(40px);opacity:0}
+  }
+  .m1{width:4px;height:4px;left:12%;bottom:-10px;animation-duration:16s}
+  .m2{width:3px;height:3px;left:30%;bottom:-10px;animation-duration:21s;animation-delay:-6s}
+  .m3{width:5px;height:5px;left:58%;bottom:-10px;animation-duration:18s;animation-delay:-11s}
+  .m4{width:3px;height:3px;left:76%;bottom:-10px;animation-duration:24s;animation-delay:-3s}
+  .m5{width:4px;height:4px;left:90%;bottom:-10px;animation-duration:19s;animation-delay:-14s}
+
+  /* vignette to seal the hive mood */
+  .vignette{
+    position:fixed;
+    inset:0;
+    z-index:3;
+    pointer-events:none;
+    background:radial-gradient(circle at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%);
+  }
+
+  /* ---- stage / frame ---- */
+  main{
+    position:relative;
+    z-index:2;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:22px;
+    padding:20px;
+    width:100%;
+    max-width:960px;
+  }
+
+  /* hexagonal emblem above the frame */
+  .emblem{
+    width:54px;
+    height:54px;
+    animation:emblemFloat 4s ease-in-out infinite;
+  }
+  @keyframes emblemFloat{
+    0%,100%{transform:translateY(0)}
+    50%{transform:translateY(-6px)}
+  }
+  .emblem polygon{
+    fill:none;
+    stroke:var(--honey);
+    stroke-width:6;
+    stroke-linejoin:round;
+  }
+  .emblem .inner{
+    fill:var(--amber);
+    stroke:none;
+    opacity:.55;
+  }
+
+  /* wax-candle frame around the svg */
+  .frame{
+    position:relative;
+    width:100%;
+    padding:14px;
+    border-radius:18px;
+    background:linear-gradient(160deg,#7c5518,#4a3210 55%,#2b1d08);
+    box-shadow:
+      0 0 0 2px rgba(236,184,80,.35),
+      0 0 45px rgba(244,197,66,.12),
+      0 24px 60px rgba(0,0,0,.65);
+  }
+
+  /* small hex corner studs on the frame */
+  .frame::before,
+  .frame::after{
+    content:"";
+    position:absolute;
+    width:22px;
+    height:25px;
+    background:var(--amber);
+    clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+    box-shadow:inset 0 0 6px rgba(0,0,0,.4);
+  }
+  .frame::before{top:-11px;left:-11px}
+  .frame::after{bottom:-11px;right:-11px}
+
+  .frame .inner-glow{
+    position:absolute;
+    inset:0;
+    border-radius:18px;
+    pointer-events:none;
+    box-shadow:inset 0 1px 0 rgba(255,230,170,.35);
+  }
+
+  .frame img{
+    display:block;
+    width:100%;
+    height:auto;
+    border-radius:10px;
+    background:#2b1d0a; /* matches svg base, prevents flash while loading */
+    box-shadow:inset 0 0 30px rgba(0,0,0,.5);
+  }
+
+  /* caption strip, minimal text */
+  .caption{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    color:var(--cream);
+    opacity:.75;
+    letter-spacing:.35em;
+    text-transform:uppercase;
+    font-size:.72rem;
+    user-select:none;
+  }
+  .caption .hexline{
+    width:60px;
+    height:2px;
+    background:linear-gradient(90deg,transparent,var(--honey),transparent);
+  }
+</style>
+</head>
+<body>
+
+  <div class="ambience"></div>
+  <div class="comb-layer"></div>
+  <div class="shaft one"></div>
+  <div class="shaft two"></div>
+
+  <!-- drifting pollen -->
+  <div class="mote m1"></div>
+  <div class="mote m2"></div>
+  <div class="mote m3"></div>
+  <div class="mote m4"></div>
+  <div class="mote m5"></div>
+
+  <main>
+    <!-- little hexagon emblem -->
+    <svg class="emblem" viewBox="0 0 60 60" aria-hidden="true">
+      <polygon points="30,4 52,17 52,43 30,56 8,43 8,17"/>
+      <polygon class="inner" points="30,14 43,22 43,38 30,46 17,38 17,22"/>
+    </svg>
+
+    <!-- framed animation -->
+    <div class="frame">
+      <img src="bees.svg" alt="The life cycle of a bee" draggable="false">
+      <div class="inner-glow"></div>
+    </div>
+
+    <!-- quiet caption -->
+    <div class="caption">
+      <span class="hexline"></span>
+      <span>From egg to flight</span>
+      <span class="hexline"></span>
+    </div>
+  </main>
+
+  <div class="vignette"></div>
+
+</body>
+</html>
