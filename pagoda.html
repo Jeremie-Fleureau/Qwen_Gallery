@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Japanese Voxel Pagoda Garden — Floating Island</title>
+<title>Japanese Voxel Pagoda Garden — SVG Texture Pack</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#000}
   #hud{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9;
@@ -12,7 +12,7 @@
 </style>
 </head>
 <body>
-<div id="hud">⛩️ Floating Pagoda Garden ⛩️<br><small>drag to orbit · scroll to zoom — follow the river over the edge…</small></div>
+<div id="hud">⛩️ Floating Pagoda Garden ⛩️<br><small>drag to orbit · scroll to zoom · 🎨 48-tile SVG texture pack</small></div>
 
 <script type="module">
 import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
@@ -30,10 +30,153 @@ const C={
   trunk:0x74503a, wood:0xa2543f, woodDark:0x7c4030,
   thatch:0xc9a86a, thatch2:0xd8bc82, thatchDark:0xa8874e, torii:0xd0402e,
   sakura1:0xf7b6cf, sakura2:0xf095b8, sakura3:0xfbd3e2, sakura4:0xe87ba6,
-  pine:0x3f6b3a, pine2:0x4a7a42, leaf:0x5d8a44,
+  pine:0x3f6b3a, pine2:0x4a7a42,
   bamboo:0x9cc45e, bamboo2:0x86b04e, bambooLeaf:0x6f9a44, fence:0x9a7a52,
   flower1:0xf2e07a, flower2:0xef9ab5
 };
+
+/* ================================================================
+   SVG TEXTURE PACK — one 64×64 SVG tile per block type,
+   rasterized into an 8×6 atlas; blocks pick their tile per-instance.
+   ================================================================ */
+const COLS=8, ROWS=6, TS=64;
+const TILES=[];
+const hex=c=>'#'+c.toString(16).padStart(6,'0');
+function shade(c,k){let r=(c>>16)&255,g=(c>>8)&255,b=c&255;
+  if(k<0){const f=1+k;r*=f;g*=f;b*=f;}else{r+=(255-r)*k;g+=(255-g)*k;b+=(255-b)*k;}
+  return `rgb(${r|0},${g|0},${b|0})`;}
+let ts=4242;const rndT=()=>(ts=(ts*16807)%2147483647)/2147483647;
+const rc=(x,y,w,h,f,o)=>`<rect x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" width="${w}" height="${h}" fill="${f}"${o!==undefined?` opacity="${o}"`:''}/>`;
+const cc=(x,y,r,f,o)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${o!==undefined?` opacity="${o}"`:''}/>`;
+const ring=(x,y,r,s,w,o)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${s}" stroke-width="${w}"${o!==undefined?` opacity="${o}"`:''}/>`;
+const ln=(d,s,w,o)=>`<path d="${d}" stroke="${s}" stroke-width="${w}" fill="none"${o!==undefined?` opacity="${o}"`:''}/>`;
+const dots=(n,cs,s)=>{let o='';for(let i=0;i<n;i++)o+=rc(rndT()*60|0,rndT()*60|0,s,s,cs[rndT()*cs.length|0],.85);return o;};
+const lines=(n,cs,len,hor)=>{let o='';for(let i=0;i<n;i++){const c=cs[rndT()*cs.length|0],x=rndT()*(64-len),y=rndT()*(64-2)|0;o+=hor?rc(x,y,len,2,c,.6):rc(x,y,2,len,c,.6);}return o;};
+const spark=(x,y,s)=>rc(x-s,y-s/4,2*s,s/2,'#fff',.9)+rc(x-s/4,y-s,s/2,2*s,'#fff',.9);
+/* every tile auto-fills its palette colour first (borders match ⇒ no atlas bleed) */
+function tile(name,body){TILES.push({name,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">${rc(0,0,64,64,hex(C[name]))}${body}</svg>`});}
+
+/* --- grasses & moss --- */
+for(const n of['grass1','grass2','grass3']){const b=C[n];
+  tile(n,dots(16,[shade(b,-.22),shade(b,.22)],3)+dots(6,[shade(b,.4)],2)+lines(10,[shade(b,-.3),shade(b,.3)],4));}
+{const b=C.moss;tile('moss',dots(14,[shade(b,-.25),shade(b,.2)],3)+cc(16,20,7,shade(b,-.2),.5)+cc(44,42,9,shade(b,-.15),.45)+cc(50,14,5,shade(b,.25),.5));}
+/* --- ground --- */
+{const b=C.dirt;tile('dirt',dots(10,[shade(b,-.3)],4)+dots(8,[shade(b,.18)],2)+dots(5,['#8f8a80','#7b766d'],2));}
+function masonry(n){const b=C[n],m=shade(b,-.35);
+  tile(n,rc(1,1,30,29,shade(b,.08))+rc(33,1,30,29,shade(b,-.08))+rc(1,32,14,30,shade(b,-.08))+rc(17,32,30,29,shade(b,.08))+rc(49,32,14,30,shade(b,-.08))
+    +dots(12,[m,shade(b,.25)],2)+ln('M12 40 l14 10',m,1.5,.6)+ln('M40 8 l8 14',m,1.5,.6));}
+masonry('stone');masonry('stoneDark');
+{const b=C.stoneDeep;tile('stoneDeep',dots(10,[shade(b,-.3)],3)+dots(5,[shade(b,.18)],2)+ln('M-4 20 L20 -4 M12 68 L68 12 M-4 52 L20 28',shade(b,.15),2,.35));}
+{const b=C.rock;tile('rock',`<path d="M4 26 L26 6 L44 12 L36 30 L10 36 Z" fill="${shade(b,.18)}" opacity=".8"/><path d="M30 44 L58 34 L60 56 L34 60 Z" fill="${shade(b,-.22)}" opacity=".7"/>`+dots(8,[shade(b,-.3),shade(b,.3)],2)+ln('M20 34 L34 44 M46 16 L40 30',shade(b,-.35),1.5,.6));}
+/* --- sands (incl. raked zen garden) --- */
+{const b=C.sand;tile('sand',dots(22,[shade(b,-.12),shade(b,.15)],2)+lines(4,[shade(b,-.18)],8,true));}
+{const b=C.sandWet;tile('sandWet',dots(18,[shade(b,-.2)],2)+dots(6,[shade(b,.12)],2)+lines(3,[shade(b,-.28)],10,true));}
+{const b=C.sandLine;let o='';for(let y=6;y<60;y+=9)
+  o+=ln(`M0 ${y} q8 -3 16 0 t16 0 t16 0 t16 0`,shade(b,-.25),2,.55)+ln(`M0 ${y+3} q8 -3 16 0 t16 0 t16 0 t16 0`,shade(b,.25),1.5,.5);
+  tile('sandLine',o);}
+/* --- paving --- */
+function paving(n){const b=C[n],m=shade(b,-.3);let o=rc(0,0,64,64,m);
+  [[1,1,29,29],[32,1,31,29],[1,32,14,31],[17,32,30,29],[49,32,14,31]].forEach((s,i)=>{
+    o+=rc(s[0],s[1],s[2],s[3],i%2?shade(b,.1):shade(b,-.05))+dots(3,[m,shade(b,.25)],2);});
+  tile(n,o);}
+paving('path');paving('path2');
+/* --- water --- */
+function waterT(n,ph){const b=C[n],l=shade(b,.35),d=shade(b,-.25);
+  tile(n,ln(`M0 ${14+ph} q8 -5 16 0 t16 0 t16 0 t16 0`,l,2.5,.65)+ln(`M0 ${34+ph} q8 5 16 0 t16 0 t16 0 t16 0`,l,2,.5)
+    +ln(`M0 ${50-ph} q8 -4 16 0 t16 0 t16 0 t16 0`,d,2,.45)+dots(6,[l],2));}
+waterT('water',0);waterT('water2',4);
+tile('foam',dots(16,['#bfe6f7','#ffffff'],3)+cc(18,18,6,'#ffffff',.8)+cc(44,40,8,'#cfeefb',.8)+cc(36,12,4,'#ffffff',.7));
+/* --- pagoda architecture --- */
+{const b=C.wall;tile('wall',dots(12,[shade(b,-.08),shade(b,.05)],2)+ln('M50 6 L44 22 L50 34',shade(b,-.15),1.5,.7)+rc(0,58,64,6,shade(b,-.1),.5));}
+{const b=C.pillar;tile('pillar',rc(0,0,4,64,shade(b,-.35))+rc(60,0,4,64,shade(b,-.35))+rc(14,0,7,64,shade(b,.3),.45)+rc(40,0,2,64,shade(b,-.2),.5)+rc(28,0,2,64,shade(b,-.2),.35));}
+{const b=C.beam;tile('beam',rc(0,0,64,3,shade(b,-.3))+rc(0,61,64,3,shade(b,-.3))+lines(5,[shade(b,-.25),shade(b,.15)],14,true)+dots(6,[shade(b,-.3)],2));}
+{const b=C.door;let o=rc(0,0,64,3,shade(b,-.35))+rc(0,61,64,3,shade(b,-.35))+rc(0,0,3,64,shade(b,-.35))+rc(61,0,3,64,shade(b,-.35));
+  for(const x of[16,32,48])o+=rc(x,3,2,58,shade(b,-.35),.8);
+  o+=ln('M6 12 q6 20 0 40 M22 10 q-5 22 0 44',shade(b,.15),1.5,.5)+cc(56,32,3,'#e0b23c');
+  tile('door',o);}
+{const b=C.window,f=shade(b,.32);
+  tile('window',rc(3,3,58,58,shade(b,-.12))+rc(26,26,12,12,'#ffd27a',.22)
+    +rc(21,3,3,58,f,.95)+rc(41,3,3,58,f,.95)+rc(3,21,58,3,f,.95)+rc(3,41,58,3,f,.95)
+    +rc(0,0,64,3,f)+rc(0,61,64,3,f)+rc(0,0,3,64,f)+rc(61,0,3,64,f));}
+{const b=C.roof;let o='';for(let x=0;x<64;x+=8)o+=rc(x,0,4,64,shade(b,.14),.9)+rc(x+4,0,4,64,shade(b,-.18),.9);
+  for(const y of[15,31,47])o+=rc(0,y,64,2,shade(b,-.4),.5);tile('roof',o);}
+{const b=C.roofEdge;let o=rc(0,0,64,10,shade(b,-.3),.7)+rc(0,54,64,10,shade(b,-.3),.7);
+  for(const x of[10,26,42,58])o+=cc(x,32,8,shade(b,.14))+ring(x,32,8,shade(b,-.35),2,.9)+cc(x,32,3,shade(b,.4),.9);
+  tile('roofEdge',o);}
+{const b=C.rail;let o='';for(let y=9;y<64;y+=11)o+=rc(0,y,64,2,shade(b,-.35),.8)+rc(0,y+2,64,2,shade(b,.15),.5);
+  tile('rail',o+lines(5,[shade(b,-.25),shade(b,.2)],10,true)+dots(5,[shade(b,-.3)],2));}
+{const b=C.bracket;let o='';for(let i=0;i<10;i++){const x=rndT()*54|0,y=rndT()*54|0;o+=ln(`M${x} ${y} l10 10`,i%2?shade(b,.25):shade(b,-.3),2,.6);}
+  tile('bracket',o+rc(0,0,64,4,shade(b,-.3),.6));}
+/* --- gold & glow --- */
+{const b=C.gold;tile('gold',ln('M-6 22 L22 -6',shade(b,.5),6,.55)+ln('M6 70 L70 6',shade(b,.5),5,.45)+ln('M-6 48 L48 -6',shade(b,-.35),5,.4)
+  +rc(0,0,64,3,shade(b,-.35),.6)+rc(0,61,64,3,shade(b,-.35),.6)+spark(18,44,6)+spark(46,16,4));}
+tile('glowGold',`<defs><radialGradient id="rg" cx="50%" cy="42%" r="65%"><stop offset="0" stop-color="#fffbe8"/><stop offset=".5" stop-color="#ffe9a8"/><stop offset="1" stop-color="${shade(C.gold,-.15)}"/></radialGradient></defs><rect width="64" height="64" fill="url(#rg)"/>`+spark(44,42,5)+spark(18,20,3));
+tile('lampGlow',`<defs><radialGradient id="rg" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#fff8e6"/><stop offset=".45" stop-color="#ffd27a"/><stop offset="1" stop-color="#d98a3c"/></radialGradient></defs><rect width="64" height="64" fill="url(#rg)"/>`+ln('M32 8 V56','#fff',2,.55)+ln('M8 32 H56','#fff',2,.55)+spark(32,32,4));
+/* --- woods --- */
+{const b=C.trunk;tile('trunk',ln('M14 0 q-6 16 0 32 t0 32',shade(b,-.3),3,.7)+ln('M34 0 q6 20 0 34 t0 30',shade(b,-.3),3,.7)+ln('M52 0 q-4 18 0 32',shade(b,-.25),2.5,.6)+rc(22,0,4,64,shade(b,.18),.5)+cc(44,26,4,shade(b,-.35),.6));}
+function planks(n){const b=C[n];let o='';for(const x of[0,15,31,47,62])o+=rc(x,0,2,64,shade(b,-.35),.9);
+  o+=lines(8,[shade(b,-.2),shade(b,.15)],8,true)+dots(6,[shade(b,-.3)],2);tile(n,o);}
+planks('wood');planks('woodDark');
+function thatch(n,ns){const b=C[n];let o='';for(let i=0;i<ns;i++){const x=rndT()*60|0,y=rndT()*56|0,sl=rndT()*6-3;
+  o+=ln(`M${x} ${y} l${sl} 7`,rndT()<.5?shade(b,-.25):shade(b,.2),2,.7);}
+  tile(n,o+rc(0,56,64,8,shade(b,-.2),.6));}
+thatch('thatch',34);thatch('thatch2',28);thatch('thatchDark',40);
+{const b=C.torii;tile('torii',rc(12,0,8,64,shade(b,.25),.5)+rc(46,0,4,64,shade(b,-.2),.5)+rc(0,0,64,4,shade(b,-.25),.6)+dots(8,[shade(b,-.2),shade(b,.2)],2));}
+/* --- blossoms & foliage --- */
+function blossom(n,fd){const b=C[n];let o=dots(10,[shade(b,-.18),shade(b,.25)],3);
+  for(let i=0;i<fd;i++){const x=6+rndT()*48,y=6+rndT()*48;
+    for(let k=0;k<5;k++){const a=k/5*6.283;o+=cc(x+Math.cos(a)*4,y+Math.sin(a)*4,2.6,rndT()<.7?'#fff':shade(b,.4),.85);}
+    o+=cc(x,y,2,shade(b,-.25),.8);}
+  tile(n,o);}
+blossom('sakura1',5);blossom('sakura2',4);blossom('sakura3',6);blossom('sakura4',3);
+function pineT(n){const b=C[n];let o='';for(let i=0;i<12;i++){const x=rndT()*58,y=rndT()*56,a=rndT()*Math.PI;
+  o+=(i%2?ln(`M${x} ${y} l${Math.cos(a)*7} ${Math.sin(a)*7}`,shade(b,.2),2,.7):ln(`M${x} ${y} l${Math.cos(a)*8} ${Math.sin(a)*8}`,shade(b,-.22),2,.7));}
+  tile(n,o+dots(6,[shade(b,.15)],2));}
+pineT('pine');pineT('pine2');
+function bambooT(n){const b=C[n];
+  tile(n,rc(18,0,7,64,shade(b,.3),.5)+rc(44,0,3,64,shade(b,-.2),.4)+rc(0,28,64,4,shade(b,-.35))+rc(0,24,64,3,shade(b,.25),.8)
+    +rc(0,0,3,64,shade(b,-.25),.6)+rc(61,0,3,64,shade(b,-.25),.6));}
+bambooT('bamboo');bambooT('bamboo2');
+{const b=C.bambooLeaf;tile('bambooLeaf',`<path d="M6 46 Q22 18 44 26 Q26 34 6 46 Z" fill="${shade(b,-.25)}"/><path d="M20 54 Q40 34 58 40 Q40 48 20 54 Z" fill="${shade(b,.15)}"/><path d="M10 22 Q28 8 46 14 Q28 20 10 22 Z" fill="${shade(b,-.1)}"/>`+ln('M4 58 Q30 30 56 18',shade(b,-.3),2.5,.8)+dots(6,[shade(b,.2)],2));}
+{const b=C.fence;let o='';for(const x of[0,12,26,40,54])o+=rc(x,0,10,64,shade(b,rndT()*.14-.04));
+  for(const x of[10,24,38,52])o+=rc(x,0,2,64,shade(b,-.35),.9);
+  tile('fence',o+rc(0,20,64,3,shade(b,-.25),.6)+rc(0,44,64,3,shade(b,-.25),.6)+dots(8,[shade(b,-.25),shade(b,.2)],2));}
+function flowerBody(pc){const g=C.grass2;let o=rc(0,0,64,64,hex(g))+dots(10,[shade(g,-.2),shade(g,.2)],2);
+  const fl=(x,y,s)=>{let q='';for(let k=0;k<6;k++){const a=k/6*6.283;q+=cc(x+Math.cos(a)*5*s,y+Math.sin(a)*5*s,3.4*s,pc);}return q+cc(x,y,3*s,'#fff3c0');};
+  return o+fl(24,26,1.3)+fl(48,44,.9);}
+tile('flower1',flowerBody(hex(C.flower1)));
+tile('flower2',flowerBody(hex(C.flower2)));
+
+/* --- rasterize SVG tiles into one atlas texture --- */
+const atlas=document.createElement('canvas');atlas.width=COLS*TS;atlas.height=ROWS*TS;
+const actx=atlas.getContext('2d');
+const imgs=await Promise.all(TILES.map(t=>new Promise(res=>{
+  const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(im);
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(t.svg);})));
+imgs.forEach((im,i)=>actx.drawImage(im,(i%COLS)*TS,((i/COLS)|0)*TS,TS,TS));
+const atlasTex=new THREE.CanvasTexture(atlas);
+atlasTex.colorSpace=THREE.SRGBColorSpace;
+atlasTex.magFilter=THREE.NearestFilter;      /* crisp pixel look up close   */
+atlasTex.minFilter=THREE.LinearMipmapLinearFilter; /* smooth when far away  */
+const tileIdx=new Map();TILES.forEach((t,i)=>tileIdx.set(C[t.name],i));
+
+/* patch any material: per-instance tile index remaps face UVs onto the atlas */
+function texMat(m){
+  m.map=atlasTex;
+  m.onBeforeCompile=s=>{
+    s.vertexShader='attribute float aTile;\n'+s.vertexShader.replace('#include <uv_vertex>',
+`#include <uv_vertex>
+#ifdef USE_MAP
+{
+  float ti=aTile;
+  float tx=(mod(ti,${COLS}.0)+0.04+uv.x*0.92)/${COLS}.0;
+  float ty=(${ROWS-1}.0-floor(ti/${COLS}.0)+0.04+uv.y*0.92)/${ROWS}.0;
+  vMapUv=vec2(tx,ty);
+}
+#endif`);
+  };
+  return m;
+}
 
 /* ================= voxel storage ================= */
 let seed=1337; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -65,7 +208,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.05;
 document.body.appendChild(renderer.domElement);
 
-/* ================= built-in orbit camera (no addons needed) ================= */
+/* ================= built-in orbit camera ================= */
 const ctrl={target:new THREE.Vector3(0,9,0),dist:95,theta:Math.PI/4,phi:1.05};
 let dragging=false,px=0,py=0;
 renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;});
@@ -148,7 +291,7 @@ box(14,0,3,15,1,4,C.sand);
 for(let x=6;x<=10;x++)for(let z=42;z<=43;z++)
   if(W.has(key(x,0,z)))W.set(key(x,0,z),C.foam);
 
-/* sandy banks (corrected) */
+/* sandy banks */
 for(const k of[...W.keys()]){
   const[x,,z]=k.split(',').map(Number);
   for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){
@@ -211,7 +354,7 @@ archBridge(2,12,21,1);
   }
 })();
 
-/* ================= PAGODA (fixed stacking) ================= */
+/* ================= PAGODA ================= */
 function pagoda(cx,cz){
   box(cx-11,0,cz-11,cx+11,1,cz+11,C.stone);
   for(let x=cx-11;x<=cx+11;x++){set(x,1,cz-11,C.stoneDark);set(x,1,cz+11,C.stoneDark);}
@@ -343,7 +486,7 @@ hill(24,-32,7,4); hill(-38,-2,5,3); hill(-12,28,5,3);
 function sakura(x,z){
   if(!isGrass(x,z))return;
   for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)
-    if(W.has(key(x+dx,0,z+dz)))return;   // never plant where canopy would touch water
+    if(W.has(key(x+dx,0,z+dz)))return;
   const h=4+(rnd()*2|0);
   const rx=3.2+rnd()*1.2, ry=2.4+rnd()*.8, rz=3.2+rnd()*1.2, cy=h+2;
   for(let dx=-5;dx<=5;dx++)for(let dy=-3;dy<=4;dy++)for(let dz=-5;dz<=5;dz++){
@@ -540,35 +683,36 @@ const sheet2=new THREE.Mesh(new THREE.BoxGeometry(4.4,45,.5),
   new THREE.MeshBasicMaterial({color:0xcfeaf8,transparent:true,opacity:.3}));
 sheet2.position.set(8,-21.5,44.7); scene.add(sheet2);
 
-/* ================= build instanced meshes ================= */
+/* ============ build instanced meshes with per-block textures ============ */
 const unit=new THREE.BoxGeometry(1,1,1);
 
 function buildInstanced(src,mat,cast,recv){
   const list=(src instanceof Map)?[...src]:src;
   if(!list.length)return null;
-  const mesh=new THREE.InstancedMesh(unit,mat,list.length);
-  const m=new THREE.Matrix4(), col=new THREE.Color();
+  const geo=unit.clone();                 /* clone: each mesh owns its aTile attribute */
+  const mesh=new THREE.InstancedMesh(geo,mat,list.length);
+  const m=new THREE.Matrix4();
+  const aT=new Float32Array(list.length);
   let i=0;
   for(const e of list){
     let x,y,z,c;
-    if(Array.isArray(e[0])){ x=e[0]; y=e[1]; z=e[2]; c=e[3]; }
-    else{ const p=String(e[0]).split(',').map(Number); x=p[0]; y=p[1]; z=p[2]; c=e[1]; }
+    if(Array.isArray(e[0])){x=e[0];y=e[1];z=e[2];c=e[3];}
+    else{const p=String(e[0]).split(',').map(Number);x=p[0];y=p[1];z=p[2];c=e[1];}
     m.makeTranslation(x,y+.5,z);
     mesh.setMatrixAt(i,m);
-    mesh.setColorAt(i,col.setHex(c));
+    aT[i]=tileIdx.has(c)?tileIdx.get(c):0;
     i++;
   }
-  mesh.castShadow=cast; mesh.receiveShadow=recv;
+  geo.setAttribute('aTile',new THREE.InstancedBufferAttribute(aT,1));
   mesh.instanceMatrix.needsUpdate=true;
-  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+  mesh.castShadow=cast; mesh.receiveShadow=recv;
   scene.add(mesh);
   return mesh;
 }
 
-const solidMesh=buildInstanced(V,new THREE.MeshLambertMaterial(),true,true);
-const waterMesh=buildInstanced(W,
-  new THREE.MeshLambertMaterial({transparent:true,opacity:.8}),false,true);
-const glowMesh=buildInstanced(G,new THREE.MeshBasicMaterial(),false,false);
+const solidMesh=buildInstanced(V,texMat(new THREE.MeshLambertMaterial()),true,true);
+const waterMesh=buildInstanced(W,texMat(new THREE.MeshLambertMaterial({transparent:true,opacity:.8})),false,true);
+const glowMesh =buildInstanced(G,texMat(new THREE.MeshBasicMaterial()),false,false);
 
 /* ================= animate ================= */
 const clock=new THREE.Clock();
