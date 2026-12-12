@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QWEN GALLERY</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+        height: 100%;
+        overflow: hidden;
+        background: #050508;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    /* ---------- CANVAS ---------- */
+    #bg { position: fixed; inset: 0; z-index: 0; }
+
+    /* ---------- GRAIN ---------- */
+    .grain {
+        position: fixed; inset: -50%; width: 200%; height: 200%;
+        z-index: 5; pointer-events: none; opacity: 0.05;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        animation: grainShift 0.4s steps(4) infinite;
+    }
+    @keyframes grainShift {
+        0%   { transform: translate(0,0); }
+        25%  { transform: translate(-2%,3%); }
+        50%  { transform: translate(3%,-2%); }
+        75%  { transform: translate(-3%,-3%); }
+        100% { transform: translate(2%,2%); }
+    }
+
+    /* ---------- MAIN ---------- */
+    main {
+        position: relative; z-index: 2; height: 100vh;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 8vh;
+    }
+
+    /* ---------- TITLE ---------- */
+    .title {
+        font-size: clamp(3rem, 10vw, 8.5rem);
+        font-weight: 900; letter-spacing: -0.03em; color: #fff;
+        position: relative; user-select: none; line-height: 0.9; text-align: center;
+    }
+    .title .word {
+        display: inline-block; position: relative;
+        animation: titleIn 1.2s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    .title .word:nth-child(2) { animation-delay: 0.15s; }
+    @keyframes titleIn {
+        from { opacity:0; transform:translateY(80px) skewY(4deg); filter:blur(20px); }
+        to   { opacity:1; transform:translateY(0) skewY(0);       filter:blur(0);    }
+    }
+
+    .title::before, .title::after {
+        content: attr(data-text); position: absolute; inset: 0; opacity: 0.8;
+    }
+    .title::before { color:#0ff; animation:g1 3s infinite linear alternate-reverse; clip-path:inset(20% 0 60% 0); }
+    .title::after  { color:#f0f; animation:g2 2.7s infinite linear alternate-reverse; clip-path:inset(60% 0 15% 0); }
+    @keyframes g1 {
+        0%,89%,100%{transform:translate(0);opacity:0}
+        90%{transform:translate(-6px,2px);opacity:.8}
+        92%{transform:translate(4px,-1px);opacity:.8}
+        94%{transform:translate(-2px,1px);opacity:.8}
+        96%{transform:translate(0);opacity:0}
+    }
+    @keyframes g2 {
+        0%,91%,100%{transform:translate(0);opacity:0}
+        92%{transform:translate(5px,-2px);opacity:.8}
+        94%{transform:translate(-4px,2px);opacity:.8}
+        96%{transform:translate(0);opacity:0}
+    }
+
+    .subtitle {
+        color: rgba(255,255,255,.35); font-size: .8rem;
+        letter-spacing: .6em; text-transform: uppercase;
+        margin-top: 1.5rem; animation: fadeIn 2s ease .8s both;
+    }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+    /* ---------- LINKS ---------- */
+    .links { display:flex; gap:5vw; animation: linksIn 1.4s cubic-bezier(.16,1,.3,1) .5s both; }
+    @keyframes linksIn { from{opacity:0;transform:translateY(60px)} to{opacity:1;transform:translateY(0)} }
+
+    .link {
+        position:relative; display:flex; align-items:center; justify-content:center;
+        width:clamp(220px,26vw,380px); height:clamp(130px,16vw,220px);
+        text-decoration:none; color:#fff;
+        font-size:clamp(1.1rem,2vw,1.6rem); font-weight:600; letter-spacing:.05em;
+        overflow:hidden; border:1px solid rgba(255,255,255,.15);
+        background:rgba(255,255,255,.03); backdrop-filter:blur(12px);
+        transition:border-color .4s, transform .4s cubic-bezier(.16,1,.3,1);
+        transform-style:preserve-3d; perspective:800px;
+    }
+    .link::before {
+        content:''; position:absolute; inset:0;
+        background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.12) 50%,transparent 70%);
+        transform:translateX(-120%); transition:transform .7s ease;
+    }
+    .link:hover::before { transform:translateX(120%); }
+    .link:hover { border-color:rgba(255,255,255,.6); transform:translateY(-8px); }
+    .link span { position:relative; z-index:2; transition:letter-spacing .4s ease; }
+    .link:hover span { letter-spacing:.2em; }
+
+    .corner {
+        position:absolute; width:14px; height:14px;
+        border-color:rgba(255,255,255,.4); border-style:solid; transition:all .4s ease;
+    }
+    .corner.tl{top:8px;left:8px;border-width:1px 0 0 1px}
+    .corner.tr{top:8px;right:8px;border-width:1px 1px 0 0}
+    .corner.bl{bottom:8px;left:8px;border-width:0 0 1px 1px}
+    .corner.br{bottom:8px;right:8px;border-width:0 1px 1px 0}
+    .link:hover .corner { width:100%; height:100%; border-color:rgba(255,255,255,0); }
+
+    .link .idx {
+        position:absolute; top:12px; right:16px;
+        font-size:.7rem; color:rgba(255,255,255,.3); letter-spacing:.2em;
+    }
+
+    /* ---------- ORBITING OBJECTS ---------- */
+    .orbit-system {
+        position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    }
+
+    .orbit-ring {
+        position: absolute;
+        top: 50%; left: 50%;
+        border-radius: 50%;
+        border: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .orbit-object {
+        position: absolute;
+        top: 50%; left: 50%;
+        will-change: transform;
+    }
+
+    /* ---------- ORBS ---------- */
+    .orb {
+        position:fixed; border-radius:50%; filter:blur(90px); z-index:1; pointer-events:none; opacity:.35;
+    }
+    .orb1{width:45vw;height:45vw;background:#4a00e0;top:-15%;left:-10%;animation:d1 18s ease-in-out infinite alternate}
+    .orb2{width:38vw;height:38vw;background:#00d4ff;bottom:-15%;right:-8%;animation:d2 22s ease-in-out infinite alternate}
+    .orb3{width:25vw;height:25vw;background:#ff0080;top:50%;left:55%;animation:d3 26s ease-in-out infinite alternate;opacity:.2}
+    @keyframes d1{to{transform:translate(20vw,15vh) scale(1.2)}}
+    @keyframes d2{to{transform:translate(-15vw,-20vh) scale(.9)}}
+    @keyframes d3{to{transform:translate(-25vw,10vh) scale(1.3)}}
+
+    /* ---------- SCANLINE ---------- */
+    .scanline {
+        position:fixed; inset:0; z-index:4; pointer-events:none;
+        background: repeating-linear-gradient(
+            0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px
+        );
+    }
+
+    @media(max-width:700px){
+        .links{flex-direction:column;gap:3vh}
+    }
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<div class="orbit-system" id="orbitSystem"></div>
+
+<div class="grain"></div>
+<div class="scanline"></div>
+
+<main>
+    <div>
+        <h1 class="title" data-text="QWEN GALLERY">
+            <span class="word">QWEN</span>
+            <span class="word">GALLERY</span>
+        </h1>
+        <p class="subtitle">— — —</p>
+    </div>
+
+    <nav class="links">
+        <a href="pagoda.html" class="link tilt">
+            <div class="corner tl"></div><div class="corner tr"></div>
+            <div class="corner bl"></div><div class="corner br"></div>
+            <span class="idx">01</span>
+            <span>pagoda.html</span>
+        </a>
+        <a href="Bees.html" class="link tilt">
+            <div class="corner tl"></div><div class="corner tr"></div>
+            <div class="corner bl"></div><div class="corner br"></div>
+            <span class="idx">02</span>
+            <span>Bees.html</span>
+        </a>
+    </nav>
+</main>
+
+<script>
+/* ================= PARTICLE CONSTELLATION ================= */
+const canvas = document.getElementById('bg');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [], mouse = { x: -9999, y: -9999 };
+
+function resize() { W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+resize(); addEventListener('resize', resize);
+
+const COUNT = Math.min(140, Math.floor(innerWidth / 10));
+for (let i = 0; i < COUNT; i++) {
+    particles.push({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - .5) * .4, vy: (Math.random() - .5) * .4,
+        r: Math.random() * 1.8 + .4
+    });
+}
+
+function drawParticles() {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of particles) {
+        p.x += p.vx; p.y += p.vy;
+        const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
+        if (d < 130 && d > 0) { p.x += (dx/d)*(130-d)*.04; p.y += (dy/d)*(130-d)*.04; }
+        if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+        if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+        ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fill();
+    }
+    for (let i = 0; i < particles.length; i++) {
+        for (let j = i+1; j < particles.length; j++) {
+            const d = Math.hypot(particles[i].x-particles[j].x, particles[i].y-particles[j].y);
+            if (d < 110) {
+                ctx.beginPath();
+                ctx.moveTo(particles[i].x, particles[i].y);
+                ctx.lineTo(particles[j].x, particles[j].y);
+                ctx.strokeStyle = `rgba(255,255,255,${(1-d/110)*.15})`;
+                ctx.lineWidth = .5; ctx.stroke();
+            }
+        }
+    }
+    requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+/* ================= MOUSE TRACK ================= */
+addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+/* ================= 3D TILT ================= */
+document.querySelectorAll('.tilt').forEach(card => {
+    card.addEventListener('mousemove', e => {
+        const r = card.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - .5;
+        const py = (e.clientY - r.top) / r.height - .5;
+        card.style.transform = `translateY(-8px) rotateY(${px*14}deg) rotateX(${-py*14}deg) scale(1.04)`;
+    });
+    card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+});
+
+/* ================= ORBITING OBJECTS ================= */
+const orbitSystem = document.getElementById('orbitSystem');
+
+// Shape generators
+function createShape(type, size, color, opacity) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('width', size);
+    svg.setAttribute('height', size);
+    svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+    svg.style.overflow = 'visible';
+
+    switch(type) {
+        case 'ring': {
+            const c = document.createElementNS(svgNS, 'circle');
+            c.setAttribute('cx', size/2); c.setAttribute('cy', size/2);
+            c.setAttribute('r', size/2 - 1);
+            c.setAttribute('fill', 'none');
+            c.setAttribute('stroke', color);
+            c.setAttribute('stroke-width', '1');
+            c.setAttribute('opacity', opacity);
+            svg.appendChild(c);
+            break;
+        }
+        case 'dot': {
+            const c = document.createElementNS(svgNS, 'circle');
+            c.setAttribute('cx', size/2); c.setAttribute('cy', size/2);
+            c.setAttribute('r', size/2);
+            c.setAttribute('fill', color);
+            c.setAttribute('opacity', opacity);
+            svg.appendChild(c);
+            break;
+        }
+        case 'diamond': {
+            const p = document.createElementNS(svgNS, 'polygon');
+            const h = size/2;
+            p.setAttribute('points', `${h},0 ${size},${h} ${h},${size} 0,${h}`);
+            p.setAttribute('fill', 'none');
+            p.setAttribute('stroke', color);
+            p.setAttribute('stroke-width', '1');
+            p.setAttribute('opacity', opacity);
+            svg.appendChild(p);
+            break;
+        }
+        case 'cross': {
+            const g = document.createElementNS(svgNS, 'g');
+            const l1 = document.createElementNS(svgNS, 'line');
+            l1.setAttribute('x1','0'); l1.setAttribute('y1',size/2);
+            l1.setAttribute('x2',size); l1.setAttribute('y2',size/2);
+            l1.setAttribute('stroke',color); l1.setAttribute('stroke-width','1');
+            l1.setAttribute('opacity',opacity);
+            const l2 = document.createElementNS(svgNS, 'line');
+            l2.setAttribute('x1',size/2); l2.setAttribute('y1','0');
+            l2.setAttribute('x2',size/2); l2.setAttribute('y2',size);
+            l2.setAttribute('stroke',color); l2.setAttribute('stroke-width','1');
+            l2.setAttribute('opacity',opacity);
+            g.appendChild(l1); g.appendChild(l2);
+            svg.appendChild(g);
+            break;
+        }
+        case 'triangle': {
+            const p = document.createElementNS(svgNS, 'polygon');
+            p.setAttribute('points', `${size/2},0 ${size},${size} 0,${size}`);
+            p.setAttribute('fill', 'none');
+            p.setAttribute('stroke', color);
+            p.setAttribute('stroke-width', '1');
+            p.setAttribute('opacity', opacity);
+            svg.appendChild(p);
+            break;
+        }
+        case 'square': {
+            const r = document.createElementNS(svgNS, 'rect');
+            r.setAttribute('x','1'); r.setAttribute('y','1');
+            r.setAttribute('width', size-2); r.setAttribute('height', size-2);
+            r.setAttribute('fill', 'none');
+            r.setAttribute('stroke', color);
+            r.setAttribute('stroke-width', '1');
+            r.setAttribute('opacity', opacity);
+            svg.appendChild(r);
+            break;
+        }
+        case 'hexagon': {
+            const p = document.createElementNS(svgNS, 'polygon');
+            const cx = size/2, cy = size/2, rad = size/2 - 1;
+            let pts = [];
+            for (let i = 0; i < 6; i++) {
+                const a = (Math.PI / 3) * i - Math.PI / 6;
+                pts.push(`${cx + rad * Math.cos(a)},${cy + rad * Math.sin(a)}`);
+            }
+            p.setAttribute('points', pts.join(' '));
+            p.setAttribute('fill', 'none');
+            p.setAttribute('stroke', color);
+            p.setAttribute('stroke-width', '1');
+            p.setAttribute('opacity', opacity);
+            svg.appendChild(p);
+            break;
+        }
+        case 'dashed-ring': {
+            const c = document.createElementNS(svgNS, 'circle');
+            c.setAttribute('cx', size/2); c.setAttribute('cy', size/2);
+            c.setAttribute('r', size/2 - 1);
+            c.setAttribute('fill', 'none');
+            c.setAttribute('stroke', color);
+            c.setAttribute('stroke-width', '1');
+            c.setAttribute('stroke-dasharray', `${size*0.1} ${size*0.08}`);
+            c.setAttribute('opacity', opacity);
+            svg.appendChild(c);
+            break;
+        }
+    }
+    return svg;
+}
+
+// Orbit definitions: [radius, speed (deg/s), startAngle, shapeType, size, color, opacity]
+const orbits = [
+    // Inner ring — small fast objects
+    { r: 0.12, speed: 8,   a: 0,    shapes: ['dot',4,'#ffffff',.5], label:'i1' },
+    { r: 0.13, speed: 7.5, a: 120,  shapes: ['diamond',8,'rgba(160,140,255,.6)',.5], label:'i2' },
+    { r: 0.11, speed: 9,   a: 240,  shapes: ['cross',7,'#ffffff',.3], label:'i3' },
+
+    // Mid ring
+    { r: 0.22, speed: 4.5, a: 30,   shapes: ['ring',18,'rgba(100,200,255,.5)',.6], label:'m1' },
+    { r: 0.24, speed: 4,   a: 150,  shapes: ['triangle',12,'rgba(255,100,180,.5)',.5], label:'m2' },
+    { r: 0.21, speed: 5,   a: 270,  shapes: ['square',10,'rgba(255,255,255,.4)',.4], label:'m3' },
+    { r: 0.23, speed: 4.2, a: 80,   shapes: ['dot',3,'#a0f',.6], label:'m4' },
+
+    // Outer ring — larger, slower
+    { r: 0.35, speed: 2.2, a: 0,    shapes: ['dashed-ring',30,'rgba(255,255,255,.15)',.7], label:'o1' },
+    { r: 0.36, speed: 2,   a: 90,   shapes: ['hexagon',16,'rgba(80,220,255,.4)',.5], label:'o2' },
+    { r: 0.34, speed: 2.5, a: 180,  shapes: ['ring',22,'rgba(255,80,160,.3)',.4], label:'o3' },
+    { r: 0.37, speed: 1.8, a: 250,  shapes: ['cross',14,'rgba(255,255,255,.3)',.4], label:'o4' },
+    { r: 0.33, speed: 2.8, a: 310,  shapes: ['diamond',12,'rgba(160,140,255,.4)',.5], label:'o5' },
+
+    // Very outer — huge faint rings
+    { r: 0.48, speed: 1,   a: 45,   shapes: ['dashed-ring',50,'rgba(255,255,255,.06)',.8], label:'v1' },
+    { r: 0.50, speed: 0.8, a: 200,  shapes: ['ring',40,'rgba(100,100,255,.08)',.6], label:'v2' },
+    { r: 0.47, speed: 1.2, a: 320,  shapes: ['hexagon',20,'rgba(255,255,255,.08)',.5], label:'v3' },
+
+    // Scattered wanderers — elliptical orbits at various tilts
+    { r: 0.17, speed: 6,   a: 60,   shapes: ['dot',2,'rgba(255,200,100,.7)',.7], label:'w1' },
+    { r: 0.28, speed: 3.5, a: 200,  shapes: ['triangle',9,'rgba(255,255,255,.35)',.5], label:'w2' },
+    { r: 0.42, speed: 1.5, a: 130,  shapes: ['square',16,'rgba(80,220,255,.2)',.4], label:'w3' },
+];
+
+// Build DOM
+const orbitEls = [];
+orbits.forEach((o, i) => {
+    const el = document.createElement('div');
+    el.className = 'orbit-object';
+    el.appendChild(createShape(o.shapes[0], o.shapes[1], o.shapes[2], o.shapes[3]));
+    // Add self-rotation for non-dot shapes
+    if (o.shapes[0] !== 'dot') {
+        el.style.animation = `selfSpin ${15 + i * 3}s linear infinite`;
+    }
+    orbitSystem.appendChild(el);
+    orbitEls.push(el);
+
+    // Faint orbit path ring for some orbits
+    if ([2, 6, 11].includes(i)) {
+        const ring = document.createElement('div');
+        ring.className = 'orbit-ring';
+        const d = o.r * Math.min(innerWidth, innerHeight) * 2;
+        ring.style.width = d + 'px';
+        ring.style.height = d + 'px';
+        ring.style.marginLeft = -d/2 + 'px';
+        ring.style.marginTop = -d/2 + 'px';
+        orbitSystem.appendChild(ring);
+    }
+});
+
+// Add self-spin keyframe
+const style = document.createElement('style');
+style.textContent = `@keyframes selfSpin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }`;
+document.head.appendChild(style);
+
+// Animate orbits
+let time = 0;
+function animateOrbits(ts) {
+    const cx = W / 2, cy = H / 2;
+    const minDim = Math.min(W, H);
+
+    orbits.forEach((o, i) => {
+        const angle = (o.a + o.speed * time) * (Math.PI / 180);
+        const rx = o.r * minDim;
+        const ry = o.r * minDim * (0.6 + 0.4 * Math.sin(i * 1.3)); // slight ellipse variation
+
+        const x = cx + rx * Math.cos(angle) - o.shapes[1] / 2;
+        const y = cy + ry * Math.sin(angle) - o.shapes[1] / 2;
+
+        orbitEls[i].style.transform = `translate(${x}px, ${y}px)`;
+    });
+
+    time += 0.016; // ~60fps time step
+    requestAnimationFrame(animateOrbits);
+}
+requestAnimationFrame(animateOrbits);
+</script>
+
+</body>
+</html>
