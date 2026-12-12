@@ -10,12 +10,13 @@
     html, body {
         height: 100%;
         overflow: hidden;
-        background: #050508;
+        background: #030306; /* slightly darker */
         font-family: 'Segoe UI', system-ui, sans-serif;
     }
 
     /* ---------- CANVAS ---------- */
     #bg { position: fixed; inset: 0; z-index: 0; }
+    #f8 { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
 
     /* ---------- GRAIN ---------- */
     .grain {
@@ -30,6 +31,12 @@
         50%  { transform: translate(3%,-2%); }
         75%  { transform: translate(-3%,-3%); }
         100% { transform: translate(2%,2%); }
+    }
+
+    /* ---------- VIGNETTE (adds darkness at edges) ---------- */
+    .vignette {
+        position: fixed; inset: 0; z-index: 3; pointer-events: none;
+        background: radial-gradient(ellipse at center, transparent 48%, rgba(0,0,0,.55) 100%);
     }
 
     /* ---------- MAIN ---------- */
@@ -124,27 +131,25 @@
     .orbit-system {
         position: fixed; inset: 0; z-index: 1; pointer-events: none;
     }
-
     .orbit-ring {
         position: absolute;
         top: 50%; left: 50%;
         border-radius: 50%;
         border: 1px solid rgba(255,255,255,0.04);
     }
-
     .orbit-object {
         position: absolute;
         top: 50%; left: 50%;
         will-change: transform;
     }
 
-    /* ---------- ORBS ---------- */
+    /* ---------- ORBS (slightly dimmer, colors kept) ---------- */
     .orb {
-        position:fixed; border-radius:50%; filter:blur(90px); z-index:1; pointer-events:none; opacity:.35;
+        position:fixed; border-radius:50%; filter:blur(90px); z-index:1; pointer-events:none; opacity:.26;
     }
     .orb1{width:45vw;height:45vw;background:#4a00e0;top:-15%;left:-10%;animation:d1 18s ease-in-out infinite alternate}
     .orb2{width:38vw;height:38vw;background:#00d4ff;bottom:-15%;right:-8%;animation:d2 22s ease-in-out infinite alternate}
-    .orb3{width:25vw;height:25vw;background:#ff0080;top:50%;left:55%;animation:d3 26s ease-in-out infinite alternate;opacity:.2}
+    .orb3{width:25vw;height:25vw;background:#ff0080;top:50%;left:55%;animation:d3 26s ease-in-out infinite alternate;opacity:.15}
     @keyframes d1{to{transform:translate(20vw,15vh) scale(1.2)}}
     @keyframes d2{to{transform:translate(-15vw,-20vh) scale(.9)}}
     @keyframes d3{to{transform:translate(-25vw,10vh) scale(1.3)}}
@@ -153,7 +158,7 @@
     .scanline {
         position:fixed; inset:0; z-index:4; pointer-events:none;
         background: repeating-linear-gradient(
-            0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px
+            0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px
         );
     }
 
@@ -165,6 +170,7 @@
 <body>
 
 <canvas id="bg"></canvas>
+<canvas id="f8"></canvas>
 
 <div class="orb orb1"></div>
 <div class="orb orb2"></div>
@@ -173,6 +179,7 @@
 <div class="orbit-system" id="orbitSystem"></div>
 
 <div class="grain"></div>
+<div class="vignette"></div>
 <div class="scanline"></div>
 
 <main>
@@ -268,7 +275,6 @@ document.querySelectorAll('.tilt').forEach(card => {
 /* ================= ORBITING OBJECTS ================= */
 const orbitSystem = document.getElementById('orbitSystem');
 
-// Shape generators
 function createShape(type, size, color, opacity) {
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
@@ -378,51 +384,38 @@ function createShape(type, size, color, opacity) {
     return svg;
 }
 
-// Orbit definitions: [radius, speed (deg/s), startAngle, shapeType, size, color, opacity]
 const orbits = [
-    // Inner ring — small fast objects
     { r: 0.12, speed: 8,   a: 0,    shapes: ['dot',4,'#ffffff',.5], label:'i1' },
     { r: 0.13, speed: 7.5, a: 120,  shapes: ['diamond',8,'rgba(160,140,255,.6)',.5], label:'i2' },
     { r: 0.11, speed: 9,   a: 240,  shapes: ['cross',7,'#ffffff',.3], label:'i3' },
-
-    // Mid ring
     { r: 0.22, speed: 4.5, a: 30,   shapes: ['ring',18,'rgba(100,200,255,.5)',.6], label:'m1' },
     { r: 0.24, speed: 4,   a: 150,  shapes: ['triangle',12,'rgba(255,100,180,.5)',.5], label:'m2' },
     { r: 0.21, speed: 5,   a: 270,  shapes: ['square',10,'rgba(255,255,255,.4)',.4], label:'m3' },
     { r: 0.23, speed: 4.2, a: 80,   shapes: ['dot',3,'#a0f',.6], label:'m4' },
-
-    // Outer ring — larger, slower
     { r: 0.35, speed: 2.2, a: 0,    shapes: ['dashed-ring',30,'rgba(255,255,255,.15)',.7], label:'o1' },
     { r: 0.36, speed: 2,   a: 90,   shapes: ['hexagon',16,'rgba(80,220,255,.4)',.5], label:'o2' },
     { r: 0.34, speed: 2.5, a: 180,  shapes: ['ring',22,'rgba(255,80,160,.3)',.4], label:'o3' },
     { r: 0.37, speed: 1.8, a: 250,  shapes: ['cross',14,'rgba(255,255,255,.3)',.4], label:'o4' },
     { r: 0.33, speed: 2.8, a: 310,  shapes: ['diamond',12,'rgba(160,140,255,.4)',.5], label:'o5' },
-
-    // Very outer — huge faint rings
     { r: 0.48, speed: 1,   a: 45,   shapes: ['dashed-ring',50,'rgba(255,255,255,.06)',.8], label:'v1' },
     { r: 0.50, speed: 0.8, a: 200,  shapes: ['ring',40,'rgba(100,100,255,.08)',.6], label:'v2' },
     { r: 0.47, speed: 1.2, a: 320,  shapes: ['hexagon',20,'rgba(255,255,255,.08)',.5], label:'v3' },
-
-    // Scattered wanderers — elliptical orbits at various tilts
     { r: 0.17, speed: 6,   a: 60,   shapes: ['dot',2,'rgba(255,200,100,.7)',.7], label:'w1' },
     { r: 0.28, speed: 3.5, a: 200,  shapes: ['triangle',9,'rgba(255,255,255,.35)',.5], label:'w2' },
     { r: 0.42, speed: 1.5, a: 130,  shapes: ['square',16,'rgba(80,220,255,.2)',.4], label:'w3' },
 ];
 
-// Build DOM
 const orbitEls = [];
 orbits.forEach((o, i) => {
     const el = document.createElement('div');
     el.className = 'orbit-object';
     el.appendChild(createShape(o.shapes[0], o.shapes[1], o.shapes[2], o.shapes[3]));
-    // Add self-rotation for non-dot shapes
     if (o.shapes[0] !== 'dot') {
         el.style.animation = `selfSpin ${15 + i * 3}s linear infinite`;
     }
     orbitSystem.appendChild(el);
     orbitEls.push(el);
 
-    // Faint orbit path ring for some orbits
     if ([2, 6, 11].includes(i)) {
         const ring = document.createElement('div');
         ring.className = 'orbit-ring';
@@ -435,12 +428,10 @@ orbits.forEach((o, i) => {
     }
 });
 
-// Add self-spin keyframe
 const style = document.createElement('style');
 style.textContent = `@keyframes selfSpin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }`;
 document.head.appendChild(style);
 
-// Animate orbits
 let time = 0;
 function animateOrbits(ts) {
     const cx = W / 2, cy = H / 2;
@@ -449,7 +440,7 @@ function animateOrbits(ts) {
     orbits.forEach((o, i) => {
         const angle = (o.a + o.speed * time) * (Math.PI / 180);
         const rx = o.r * minDim;
-        const ry = o.r * minDim * (0.6 + 0.4 * Math.sin(i * 1.3)); // slight ellipse variation
+        const ry = o.r * minDim * (0.6 + 0.4 * Math.sin(i * 1.3));
 
         const x = cx + rx * Math.cos(angle) - o.shapes[1] / 2;
         const y = cy + ry * Math.sin(angle) - o.shapes[1] / 2;
@@ -457,10 +448,133 @@ function animateOrbits(ts) {
         orbitEls[i].style.transform = `translate(${x}px, ${y}px)`;
     });
 
-    time += 0.016; // ~60fps time step
+    time += 0.016;
     requestAnimationFrame(animateOrbits);
 }
 requestAnimationFrame(animateOrbits);
+
+/* ================= FIGURE-8 ORBITING LIGHTS (lemniscate) ================= */
+const f8 = document.getElementById('f8');
+const fctx = f8.getContext('2d');
+let FW, FH;
+function f8Resize() { FW = f8.width = innerWidth; FH = f8.height = innerHeight; }
+f8Resize();
+addEventListener('resize', f8Resize);
+
+/* --- Pre-rendered glow sprites (white + your palette tints) --- */
+function makeSprite(core, mid) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, core);
+    grad.addColorStop(0.22, mid);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    return c;
+}
+const sprites = [
+    makeSprite('rgba(255,255,255,1)', 'rgba(215,225,255,0.55)'),
+    makeSprite('rgba(200,246,255,1)', 'rgba(0,212,255,0.5)'),
+    makeSprite('rgba(232,216,255,1)', 'rgba(124,77,255,0.5)'),
+    makeSprite('rgba(255,214,236,1)', 'rgba(255,0,128,0.45)')
+];
+
+/* --- Bernoulli lemniscate (figure 8) --- */
+function lemXY(t, scale, squash) {
+    const s = Math.sin(t), c = Math.cos(t), d = 1 + s * s;
+    return { x: scale * c / d, y: scale * s * c / d * squash };
+}
+
+/* --- Fine dust cloud forming the figure-8 band --- */
+const DUST = Math.min(6500, Math.floor(innerWidth * 4.5));
+const dust = [];
+for (let i = 0; i < DUST; i++) {
+    dust.push({
+        phase: Math.random() * Math.PI * 2,
+        speed: (0.10 + Math.random() * 0.22) / 4,   /* 4x slower */
+        band: (Math.random() + Math.random() + Math.random()) / 1.5 - 1,
+        along: Math.random() * 2 - 1,
+        size: Math.random() * 1.5 + 0.4,
+        alpha: 0.25 + Math.random() * 0.65,
+        tw: Math.random() * Math.PI * 2,
+        tws: 0.8 + Math.random() * 2.5,
+        ds: Math.random() * Math.PI * 2
+    });
+}
+
+/* --- Glowing orbs traveling the same path (2x denser) --- */
+const HERO = 160;
+const heroes = [];
+for (let i = 0; i < HERO; i++) {
+    heroes.push({
+        phase: Math.random() * Math.PI * 2,
+        speed: (0.10 + Math.random() * 0.15) / 4,   /* 4x slower */
+        size: 26 + Math.random() * 70,
+        alpha: 0.18 + Math.random() * 0.35,
+        sprite: sprites[Math.floor(Math.random() * sprites.length)],
+        band: (Math.random() + Math.random() - 1) * 0.7,
+        ds: Math.random() * Math.PI * 2
+    });
+}
+
+let f8start = null;
+function drawF8(ts) {
+    if (f8start === null) f8start = ts;
+    const time = (ts - f8start) / 1000;
+    fctx.clearRect(0, 0, FW, FH);
+
+    const cx = FW / 2, cy = FH / 2;
+    const scale = Math.min(FW, FH) * 0.68;   /* slightly bigger figure-8 */
+    const squash = 0.78;
+    const tilt = -0.10 + Math.sin(time * 0.05) * 0.03;
+    const cT = Math.cos(tilt), sT = Math.sin(tilt);
+    const bandW = Math.min(FW, FH) * 0.22;   /* 2x wider path */
+
+    const project = t => {
+        const p = lemXY(t, scale, squash);
+        return { x: cx + p.x * cT - p.y * sT, y: cy + p.x * sT + p.y * cT };
+    };
+
+    /* Dust */
+    for (const d of dust) {
+        const t = d.phase + time * d.speed;
+        const p = project(t);
+        const p2 = project(t + 0.012);
+        let dx = p2.x - p.x, dy = p2.y - p.y;
+        const len = Math.hypot(dx, dy) || 1;
+        dx /= len; dy /= len;
+
+        const x = p.x - dy * d.band * bandW + dx * d.along * bandW * 0.6;
+        const y = p.y + dx * d.band * bandW + dy * d.along * bandW * 0.6;
+
+        const depth = 0.55 + 0.45 * Math.sin(t * 1.7 + d.ds);
+        const tw = 0.75 + 0.25 * Math.sin(time * d.tws + d.tw);
+        const a = d.alpha * depth * tw;
+
+        fctx.beginPath();
+        fctx.arc(x, y, d.size * (0.6 + 0.4 * depth), 0, Math.PI * 2);
+        fctx.fillStyle = 'rgba(255,255,255,' + (a * 0.85).toFixed(3) + ')';
+        fctx.fill();
+    }
+
+    /* Glowing orbs */
+    for (const h of heroes) {
+        const t = h.phase + time * h.speed;
+        const p = project(t);
+        const x = p.x + h.band * bandW * 0.4;
+        const y = p.y + h.band * bandW * 0.4;
+        const depth = 0.6 + 0.4 * Math.sin(t * 1.7 + h.ds);
+        const s = h.size * (0.7 + 0.5 * depth);
+        fctx.globalAlpha = Math.max(0, Math.min(1, h.alpha * depth));
+        fctx.drawImage(h.sprite, x - s / 2, y - s / 2, s, s);
+    }
+    fctx.globalAlpha = 1;
+
+    requestAnimationFrame(drawF8);
+}
+requestAnimationFrame(drawF8);
 </script>
 
 </body>
