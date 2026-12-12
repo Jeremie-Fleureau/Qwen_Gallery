@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Japanese Voxel Pagoda Garden — SVG Texture Pack</title>
+<title>Japanese Voxel Pagoda Garden — SVG Texture Pack v2</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#000}
   #hud{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9;
@@ -12,7 +12,7 @@
 </style>
 </head>
 <body>
-<div id="hud">⛩️ Floating Pagoda Garden ⛩️<br><small>drag to orbit · scroll to zoom · 🎨 48-tile SVG texture pack</small></div>
+<div id="hud">⛩️ Floating Pagoda Garden ⛩️<br><small>drag to orbit · scroll to zoom · 🎨 refined 48-tile SVG texture pack</small></div>
 
 <script type="module">
 import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
@@ -36,10 +36,11 @@ const C={
 };
 
 /* ================================================================
-   SVG TEXTURE PACK — one 64×64 SVG tile per block type,
-   rasterized into an 8×6 atlas; blocks pick their tile per-instance.
+   SVG TEXTURE PACK v2 — 48 tiles, authored in a 64-unit grid,
+   rasterized at 128px into one 8×6 atlas; per-instance aTile
+   remaps each face's UVs onto its own tile.
    ================================================================ */
-const COLS=8, ROWS=6, TS=64;
+const COLS=8, ROWS=6, TS=128;
 const TILES=[];
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 function shade(c,k){let r=(c>>16)&255,g=(c>>8)&255,b=c&255;
@@ -50,102 +51,241 @@ const rc=(x,y,w,h,f,o)=>`<rect x="${(+x).toFixed(1)}" y="${(+y).toFixed(1)}" wid
 const cc=(x,y,r,f,o)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${o!==undefined?` opacity="${o}"`:''}/>`;
 const ring=(x,y,r,s,w,o)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${s}" stroke-width="${w}"${o!==undefined?` opacity="${o}"`:''}/>`;
 const ln=(d,s,w,o)=>`<path d="${d}" stroke="${s}" stroke-width="${w}" fill="none"${o!==undefined?` opacity="${o}"`:''}/>`;
-const dots=(n,cs,s)=>{let o='';for(let i=0;i<n;i++)o+=rc(rndT()*60|0,rndT()*60|0,s,s,cs[rndT()*cs.length|0],.85);return o;};
-const lines=(n,cs,len,hor)=>{let o='';for(let i=0;i<n;i++){const c=cs[rndT()*cs.length|0],x=rndT()*(64-len),y=rndT()*(64-2)|0;o+=hor?rc(x,y,len,2,c,.6):rc(x,y,2,len,c,.6);}return o;};
 const spark=(x,y,s)=>rc(x-s,y-s/4,2*s,s/2,'#fff',.9)+rc(x-s/4,y-s,s/2,2*s,'#fff',.9);
+const lines=(n,cs,len,hor)=>{let o='';for(let i=0;i<n;i++){const c=cs[rndT()*cs.length|0],x=rndT()*(64-len),y=rndT()*62|0;o+=hor?rc(x,y,len,2,c,.6):rc(x,y,2,len,c,.6);}return o;};
+/* soft large-scale tonal variation so big surfaces never look flat */
+const blotch=(n,col,rmin,rmax,o)=>{let s='';for(let i=0;i<n;i++)s+=cc(rndT()*64|0,rndT()*64|0,rmin+rndT()*(rmax-rmin),col,o);return s;};
+/* fine grain: many 1px dots + a sprinkle of 2px */
+const speck=(n,cols,o=.5)=>{let s='';
+  for(let i=0;i<n;i++)s+=rc(rndT()*63|0,rndT()*63|0,1,1,cols[rndT()*cols.length|0],o);
+  for(let i=0;i<(n/4|0);i++)s+=rc(rndT()*62|0,rndT()*62|0,2,2,cols[rndT()*cols.length|0],o*.8);
+  return s;};
+/* grass tufts / blades */
+const tuft=(n,cs)=>{let s='';for(let i=0;i<n;i++){const x=(2+rndT()*58).toFixed(1),y=(10+rndT()*50).toFixed(1);
+  s+=ln(`M${x} ${y} q1.5 -3 .5 -6`,cs[i%2],1.2,.65);}return s;};
+/* embossed bevel: light top/left, shade bottom/right — crafted-block definition */
+const bevel=(o=1)=>
+ `<path d="M0 0 H64 V2.5 H2.5 V64 H0 Z" fill="#fff" opacity="${(.15*o).toFixed(2)}"/>`+
+ `<path d="M64 2 V64 H2 V61.5 H61.5 V2 Z" fill="#000" opacity="${(.17*o).toFixed(2)}"/>`;
 /* every tile auto-fills its palette colour first (borders match ⇒ no atlas bleed) */
 function tile(name,body){TILES.push({name,svg:`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">${rc(0,0,64,64,hex(C[name]))}${body}</svg>`});}
 
-/* --- grasses & moss --- */
-for(const n of['grass1','grass2','grass3']){const b=C[n];
-  tile(n,dots(16,[shade(b,-.22),shade(b,.22)],3)+dots(6,[shade(b,.4)],2)+lines(10,[shade(b,-.3),shade(b,.3)],4));}
-{const b=C.moss;tile('moss',dots(14,[shade(b,-.25),shade(b,.2)],3)+cc(16,20,7,shade(b,-.2),.5)+cc(44,42,9,shade(b,-.15),.45)+cc(50,14,5,shade(b,.25),.5));}
-/* --- ground --- */
-{const b=C.dirt;tile('dirt',dots(10,[shade(b,-.3)],4)+dots(8,[shade(b,.18)],2)+dots(5,['#8f8a80','#7b766d'],2));}
-function masonry(n){const b=C[n],m=shade(b,-.35);
-  tile(n,rc(1,1,30,29,shade(b,.08))+rc(33,1,30,29,shade(b,-.08))+rc(1,32,14,30,shade(b,-.08))+rc(17,32,30,29,shade(b,.08))+rc(49,32,14,30,shade(b,-.08))
-    +dots(12,[m,shade(b,.25)],2)+ln('M12 40 l14 10',m,1.5,.6)+ln('M40 8 l8 14',m,1.5,.6));}
+/* ---------- grass & moss ---------- */
+for(const n of['grass1','grass2','grass3']){const b=C[n],d=shade(b,-.28),l=shade(b,.3);
+  tile(n, blotch(3,l,9,16,.10)+blotch(3,d,8,14,.10)+speck(26,[d,l],.45)+tuft(10,[d,l])
+    +cc(rndT()*56+4,rndT()*56+4,1,'#ffffff',.3));}
+{const b=C.moss;tile('moss',
+  blotch(4,shade(b,-.22),6,12,.35)+blotch(3,shade(b,.22),5,10,.3)
+ +speck(20,[shade(b,-.3),shade(b,.25)],.5)+tuft(10,[shade(b,-.3),shade(b,.3)])
+ +ring(rndT()*36+12,rndT()*36+12,6,shade(b,.3),1.5,.4));}
+/* ---------- ground ---------- */
+{const b=C.dirt;tile('dirt',
+  blotch(3,shade(b,-.22),8,14,.25)+speck(24,[shade(b,-.3),shade(b,.18)],.5)
+ +cc(14,20,2,'#8f8a80',.8)+cc(46,44,1.6,'#7b766d',.8)+cc(30,52,1.2,'#98928a',.7)
+ +ln('M8 40 q6 4 14 2',shade(b,-.35),1.2,.5)+ln('M40 12 q4 6 12 6',shade(b,-.35),1.2,.4));}
+/* ---------- stone family ---------- */
+function masonry(n){const b=C[n],m=shade(b,-.38),hi=shade(b,.18),lo=shade(b,-.18);
+  const sl=[[1,1,29,29,.06],[33,1,30,29,-.06],[1,32,14,30,-.06],[17,32,30,29,.06],[49,32,14,30,-.02]];
+  let o=rc(0,0,64,64,m);
+  for(const[x,y,w,h,k]of sl){o+=rc(x,y,w,h,shade(b,k));
+    o+=ln(`M${x+1.5} ${y+1.5} H${x+w-1.5}`,hi,1.2,.45);
+    o+=ln(`M${x+1.5} ${y+h-1.5} H${x+w-1.5}`,lo,1.5,.5);}
+  tile(n,o+speck(10,[m,hi],.4)+ln('M12 40 l12 9',m,1.2,.5)+ln('M42 8 l7 12',m,1.2,.4)+bevel(.8));}
 masonry('stone');masonry('stoneDark');
-{const b=C.stoneDeep;tile('stoneDeep',dots(10,[shade(b,-.3)],3)+dots(5,[shade(b,.18)],2)+ln('M-4 20 L20 -4 M12 68 L68 12 M-4 52 L20 28',shade(b,.15),2,.35));}
-{const b=C.rock;tile('rock',`<path d="M4 26 L26 6 L44 12 L36 30 L10 36 Z" fill="${shade(b,.18)}" opacity=".8"/><path d="M30 44 L58 34 L60 56 L34 60 Z" fill="${shade(b,-.22)}" opacity=".7"/>`+dots(8,[shade(b,-.3),shade(b,.3)],2)+ln('M20 34 L34 44 M46 16 L40 30',shade(b,-.35),1.5,.6));}
-/* --- sands (incl. raked zen garden) --- */
-{const b=C.sand;tile('sand',dots(22,[shade(b,-.12),shade(b,.15)],2)+lines(4,[shade(b,-.18)],8,true));}
-{const b=C.sandWet;tile('sandWet',dots(18,[shade(b,-.2)],2)+dots(6,[shade(b,.12)],2)+lines(3,[shade(b,-.28)],10,true));}
-{const b=C.sandLine;let o='';for(let y=6;y<60;y+=9)
-  o+=ln(`M0 ${y} q8 -3 16 0 t16 0 t16 0 t16 0`,shade(b,-.25),2,.55)+ln(`M0 ${y+3} q8 -3 16 0 t16 0 t16 0 t16 0`,shade(b,.25),1.5,.5);
-  tile('sandLine',o);}
-/* --- paving --- */
-function paving(n){const b=C[n],m=shade(b,-.3);let o=rc(0,0,64,64,m);
-  [[1,1,29,29],[32,1,31,29],[1,32,14,31],[17,32,30,29],[49,32,14,31]].forEach((s,i)=>{
-    o+=rc(s[0],s[1],s[2],s[3],i%2?shade(b,.1):shade(b,-.05))+dots(3,[m,shade(b,.25)],2);});
-  tile(n,o);}
+{const b=C.stoneDeep;tile('stoneDeep',
+  blotch(3,shade(b,-.25),8,14,.3)+speck(14,[shade(b,-.3),shade(b,.2)],.45)
+ +ln('M-4 20 L20 -4 M12 68 L68 12 M-4 52 L20 28 M36 68 L68 36',shade(b,.14),1.5,.3)
+ +cc(50,14,1.5,shade(b,.25),.5)+bevel(.7));}
+{const b=C.rock;tile('rock',
+  `<path d="M4 26 L26 6 L44 12 L36 30 L10 36 Z" fill="${shade(b,.2)}" opacity=".85"/>`+
+  `<path d="M30 44 L58 34 L60 56 L34 60 Z" fill="${shade(b,-.25)}" opacity=".75"/>`+
+  `<path d="M10 36 L36 30 L30 44 Z" fill="${shade(b,-.12)}" opacity=".6"/>`+
+  ln('M20 34 L30 44 M46 14 L38 28',shade(b,-.35),1.2,.5)
+ +speck(10,[shade(b,-.3),shade(b,.3)],.4)+bevel(.7));}
+/* ---------- sands (incl. raked zen garden) ---------- */
+{const b=C.sand;tile('sand',
+  blotch(3,shade(b,-.08),8,14,.25)+speck(30,[shade(b,-.14),shade(b,.16)],.5)
+ +cc(20,46,1.2,'#fff',.5)+cc(50,16,1,'#fff',.4)+lines(3,[shade(b,-.16)],9,true));}
+{const b=C.sandWet;tile('sandWet',
+  blotch(3,shade(b,-.15),8,14,.3)+speck(20,[shade(b,-.2),shade(b,.1)],.45)
+ +lines(3,[shade(b,-.25)],10,true));}
+{const b=C.sandLine,d=shade(b,-.3),l=shade(b,.3);let o='';
+  for(let y=7;y<60;y+=9)
+    o+=ln(`M0 ${y} q8 -2.5 16 0 t16 0 t16 0 t16 0`,d,2,.5)
+      +ln(`M0 ${y+1.6} q8 -2.5 16 0 t16 0 t16 0 t16 0`,l,1.4,.45);
+  tile('sandLine',o+speck(12,[d,l],.35));}
+/* ---------- paving ---------- */
+function paving(n){const b=C[n],m=shade(b,-.32),hi=shade(b,.16);
+  const sl=[[1,1,29,29,.05],[32,1,31,29,-.05],[1,32,14,31,-.05],[17,32,30,29,.05],[49,32,14,31,.09]];
+  let o=rc(0,0,64,64,m);
+  for(const[x,y,w,h,k]of sl){o+=rc(x,y,w,h,shade(b,k));
+    o+=ln(`M${x+1.5} ${y+1.5} H${x+w-1.5}`,hi,1.2,.4);
+    o+=ln(`M${x+1.5} ${y+h-1.5} H${x+w-1.5}`,m,1.4,.5);}
+  tile(n,o+speck(10,[m,hi],.4)+bevel(.8));}
 paving('path');paving('path2');
-/* --- water --- */
-function waterT(n,ph){const b=C[n],l=shade(b,.35),d=shade(b,-.25);
-  tile(n,ln(`M0 ${14+ph} q8 -5 16 0 t16 0 t16 0 t16 0`,l,2.5,.65)+ln(`M0 ${34+ph} q8 5 16 0 t16 0 t16 0 t16 0`,l,2,.5)
-    +ln(`M0 ${50-ph} q8 -4 16 0 t16 0 t16 0 t16 0`,d,2,.45)+dots(6,[l],2));}
+/* ---------- water ---------- */
+function waterT(n,ph){const b=C[n],l=shade(b,.4),d=shade(b,-.28),c=shade(b,.2);
+  tile(n, ln(`M0 ${14+ph} q8 -5 16 0 t16 0 t16 0 t16 0`,l,2.5,.6)
+    +ln(`M0 ${34+ph} q8 5 16 0 t16 0 t16 0 t16 0`,l,2,.45)
+    +ln(`M0 ${50-ph} q8 -4 16 0 t16 0 t16 0 t16 0`,d,2,.4)
+    +speck(8,[l,c],.5)
+    +ring(18,24,4,l,1.2,.3)+ring(46,48,5,l,1.2,.25)
+    +cc(52,12,1.5,'#fff',.5));}
 waterT('water',0);waterT('water2',4);
-tile('foam',dots(16,['#bfe6f7','#ffffff'],3)+cc(18,18,6,'#ffffff',.8)+cc(44,40,8,'#cfeefb',.8)+cc(36,12,4,'#ffffff',.7));
-/* --- pagoda architecture --- */
-{const b=C.wall;tile('wall',dots(12,[shade(b,-.08),shade(b,.05)],2)+ln('M50 6 L44 22 L50 34',shade(b,-.15),1.5,.7)+rc(0,58,64,6,shade(b,-.1),.5));}
-{const b=C.pillar;tile('pillar',rc(0,0,4,64,shade(b,-.35))+rc(60,0,4,64,shade(b,-.35))+rc(14,0,7,64,shade(b,.3),.45)+rc(40,0,2,64,shade(b,-.2),.5)+rc(28,0,2,64,shade(b,-.2),.35));}
-{const b=C.beam;tile('beam',rc(0,0,64,3,shade(b,-.3))+rc(0,61,64,3,shade(b,-.3))+lines(5,[shade(b,-.25),shade(b,.15)],14,true)+dots(6,[shade(b,-.3)],2));}
-{const b=C.door;let o=rc(0,0,64,3,shade(b,-.35))+rc(0,61,64,3,shade(b,-.35))+rc(0,0,3,64,shade(b,-.35))+rc(61,0,3,64,shade(b,-.35));
-  for(const x of[16,32,48])o+=rc(x,3,2,58,shade(b,-.35),.8);
-  o+=ln('M6 12 q6 20 0 40 M22 10 q-5 22 0 44',shade(b,.15),1.5,.5)+cc(56,32,3,'#e0b23c');
+tile('foam',
+  cc(18,18,6,'#ffffff',.85)+ring(18,18,8,'#bfe6f7',1.5,.6)
+ +cc(44,40,7,'#cfeefb',.8)+ring(44,40,9,'#ffffff',1.5,.5)
+ +cc(36,12,3.5,'#ffffff',.7)+cc(10,48,3,'#ffffff',.6)+cc(54,54,2.5,'#bfe6f7',.6)
+ +speck(10,['#ffffff','#bfe6f7'],.6));
+/* ---------- pagoda architecture ---------- */
+{const b=C.wall;tile('wall',
+  blotch(3,shade(b,-.06),10,16,.5)+blotch(2,shade(b,.04),8,12,.5)
+ +ln('M50 8 L45 22 L50 33',shade(b,-.14),1.2,.55)
+ +speck(6,[shade(b,-.08)],.3)+bevel(.6));}
+{const b=C.pillar;tile('pillar',
+  rc(0,0,5,64,shade(b,-.4))+rc(59,0,5,64,shade(b,-.4))
+ +rc(13,0,8,64,shade(b,.35),.5)+rc(26,0,2,64,shade(b,.2),.4)
+ +rc(40,0,2,64,shade(b,-.25),.5)+rc(50,0,1.5,64,shade(b,-.25),.4)
+ +speck(6,[shade(b,-.3)],.35));}
+{const b=C.beam;tile('beam',
+  rc(0,0,64,3.5,shade(b,-.35))+rc(0,60.5,64,3.5,shade(b,-.35))
+ +rc(0,3.5,64,2,shade(b,.25),.5)
+ +lines(6,[shade(b,-.22),shade(b,.12)],16,true)
+ +cc(8,32,1.6,shade(b,-.4),.7)+cc(56,32,1.6,shade(b,-.4),.7)
+ +speck(6,[shade(b,-.25)],.35)+bevel(.7));}
+{const b=C.door,f=shade(b,-.38),g=shade(b,.14);let o=rc(0,0,64,64,f);
+  for(let x=0;x<64;x+=16){o+=rc(x+1.5,3,13,58,shade(b,(x/16)%2?.04:-.04));
+    o+=ln(`M${x+4} 8 q3 20 0 48`,g,1.2,.45);}
+  o+=rc(0,0,64,3,f)+rc(0,61,64,3,f)+rc(0,0,3,64,f)+rc(61,0,3,64,f)
+   +ring(54,32,3.5,'#e0b23c',2,.9)+cc(54,32,1.4,'#8a6a1c')
+   +speck(6,[shade(b,-.3)],.35)+bevel(.8);
   tile('door',o);}
-{const b=C.window,f=shade(b,.32);
-  tile('window',rc(3,3,58,58,shade(b,-.12))+rc(26,26,12,12,'#ffd27a',.22)
-    +rc(21,3,3,58,f,.95)+rc(41,3,3,58,f,.95)+rc(3,21,58,3,f,.95)+rc(3,41,58,3,f,.95)
-    +rc(0,0,64,3,f)+rc(0,61,64,3,f)+rc(0,0,3,64,f)+rc(61,0,3,64,f));}
-{const b=C.roof;let o='';for(let x=0;x<64;x+=8)o+=rc(x,0,4,64,shade(b,.14),.9)+rc(x+4,0,4,64,shade(b,-.18),.9);
-  for(const y of[15,31,47])o+=rc(0,y,64,2,shade(b,-.4),.5);tile('roof',o);}
-{const b=C.roofEdge;let o=rc(0,0,64,10,shade(b,-.3),.7)+rc(0,54,64,10,shade(b,-.3),.7);
-  for(const x of[10,26,42,58])o+=cc(x,32,8,shade(b,.14))+ring(x,32,8,shade(b,-.35),2,.9)+cc(x,32,3,shade(b,.4),.9);
-  tile('roofEdge',o);}
-{const b=C.rail;let o='';for(let y=9;y<64;y+=11)o+=rc(0,y,64,2,shade(b,-.35),.8)+rc(0,y+2,64,2,shade(b,.15),.5);
-  tile('rail',o+lines(5,[shade(b,-.25),shade(b,.2)],10,true)+dots(5,[shade(b,-.3)],2));}
-{const b=C.bracket;let o='';for(let i=0;i<10;i++){const x=rndT()*54|0,y=rndT()*54|0;o+=ln(`M${x} ${y} l10 10`,i%2?shade(b,.25):shade(b,-.3),2,.6);}
-  tile('bracket',o+rc(0,0,64,4,shade(b,-.3),.6));}
-/* --- gold & glow --- */
-{const b=C.gold;tile('gold',ln('M-6 22 L22 -6',shade(b,.5),6,.55)+ln('M6 70 L70 6',shade(b,.5),5,.45)+ln('M-6 48 L48 -6',shade(b,-.35),5,.4)
-  +rc(0,0,64,3,shade(b,-.35),.6)+rc(0,61,64,3,shade(b,-.35),.6)+spark(18,44,6)+spark(46,16,4));}
-tile('glowGold',`<defs><radialGradient id="rg" cx="50%" cy="42%" r="65%"><stop offset="0" stop-color="#fffbe8"/><stop offset=".5" stop-color="#ffe9a8"/><stop offset="1" stop-color="${shade(C.gold,-.15)}"/></radialGradient></defs><rect width="64" height="64" fill="url(#rg)"/>`+spark(44,42,5)+spark(18,20,3));
-tile('lampGlow',`<defs><radialGradient id="rg" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#fff8e6"/><stop offset=".45" stop-color="#ffd27a"/><stop offset="1" stop-color="#d98a3c"/></radialGradient></defs><rect width="64" height="64" fill="url(#rg)"/>`+ln('M32 8 V56','#fff',2,.55)+ln('M8 32 H56','#fff',2,.55)+spark(32,32,4));
-/* --- woods --- */
-{const b=C.trunk;tile('trunk',ln('M14 0 q-6 16 0 32 t0 32',shade(b,-.3),3,.7)+ln('M34 0 q6 20 0 34 t0 30',shade(b,-.3),3,.7)+ln('M52 0 q-4 18 0 32',shade(b,-.25),2.5,.6)+rc(22,0,4,64,shade(b,.18),.5)+cc(44,26,4,shade(b,-.35),.6));}
-function planks(n){const b=C[n];let o='';for(const x of[0,15,31,47,62])o+=rc(x,0,2,64,shade(b,-.35),.9);
-  o+=lines(8,[shade(b,-.2),shade(b,.15)],8,true)+dots(6,[shade(b,-.3)],2);tile(n,o);}
+{const b=C.window,fr=shade(b,.35);
+  tile('window',
+   rc(4,4,56,56,shade(b,-.15))
+  +`<defs><radialGradient id="wg" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#ffd98f" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98f" stop-opacity="0"/></radialGradient></defs><rect x="4" y="4" width="56" height="56" fill="url(#wg)"/>`
+  +speck(8,['#ffffff','#ffe9b8'],.18)
+  +rc(20,4,3.5,56,fr,.95)+rc(41,4,3.5,56,fr,.95)+rc(4,20,56,3.5,fr,.95)+rc(4,41,56,3.5,fr,.95)
+  +rc(20,4,1,56,'#fff',.35)+rc(4,20,56,1,'#fff',.3)
+  +rc(0,0,64,4,fr)+rc(0,60,64,4,fr)+rc(0,0,4,64,fr)+rc(60,0,4,64,fr)
+  +bevel(.7));}
+{const b=C.roof;let o='';
+  for(let x=0;x<64;x+=8){
+    o+=rc(x,0,8,64,shade(b,-.14+.02*((x/8)%2)));
+    o+=rc(x,0,2.5,64,shade(b,.16),.9);
+    o+=rc(x+6.5,0,1.5,64,shade(b,-.4),.9);
+  }
+  for(const y of[15,31,47]){
+    o+=rc(0,y,64,2,shade(b,-.45),.55)+rc(0,y+2,64,1.2,shade(b,.2),.35);
+  }
+  tile('roof',o+speck(8,[shade(b,-.35),shade(b,.2)],.3)+bevel(.6));}
+{const b=C.roofEdge;let o=rc(0,0,64,9,shade(b,-.35),.8)+rc(0,55,64,9,shade(b,-.35),.8);
+  for(const x of[10,26,42,58]){
+    o+=cc(x,32,8.5,shade(b,-.2))+cc(x-1.5,30.5,6.5,shade(b,.12))
+      +ring(x,32,8.5,shade(b,-.45),2,.9)+cc(x-2.5,29,2.2,shade(b,.4),.9);
+  }
+  tile('roofEdge',o+speck(6,[shade(b,-.3)],.3)+bevel(.6));}
+{const b=C.rail;let o='';
+  for(let y=10;y<64;y+=13){
+    o+=rc(0,y,64,3,shade(b,-.35))+rc(0,y+3,64,2.5,shade(b,.18),.8)+rc(0,y+5.5,64,1.5,shade(b,-.3),.6);
+  }
+  tile('rail',o+lines(6,[shade(b,-.22),shade(b,.18)],12,true)+speck(6,[shade(b,-.25)],.3)+bevel(.7));}
+{const b=C.bracket;let o=rc(0,0,64,5,shade(b,-.35),.7);
+  for(let i=0;i<8;i++){const x=rndT()*52|0,y=8+rndT()*48|0;
+    o+=ln(`M${x} ${y} l12 12`,i%2?shade(b,.25):shade(b,-.3),2.2,.55);}
+  o+=rc(0,30,64,6,shade(b,-.25),.55)+rc(0,30,64,2,shade(b,.2),.5);
+  tile('bracket',o+speck(6,[shade(b,-.25),shade(b,.2)],.35)+bevel(.7));}
+/* ---------- gold & glow ---------- */
+{const b=C.gold;tile('gold',
+  ln('M-6 22 L22 -6',shade(b,.55),7,.6)+ln('M14 70 L70 14',shade(b,.5),5,.5)
+ +ln('M-6 50 L50 -6',shade(b,-.35),6,.45)+ln('M30 70 L70 30',shade(b,-.3),4,.35)
+ +rc(0,0,64,3,shade(b,-.4),.7)+rc(0,61,64,3,shade(b,-.4),.7)
+ +speck(8,[shade(b,.6),'#fff'],.5)
+ +spark(18,44,6)+spark(46,16,4)+bevel(.7));}
+tile('glowGold',
+ `<defs><radialGradient id="rg" cx="50%" cy="42%" r="65%"><stop offset="0" stop-color="#fffbe8"/><stop offset=".55" stop-color="#ffe9a8"/><stop offset="1" stop-color="${shade(C.gold,-.18)}"/></radialGradient></defs><rect width="64" height="64" fill="url(#rg)"/>`
+ +spark(44,42,5)+spark(18,20,3)+ring(32,28,14,'#fff',1.5,.25));
+tile('lampGlow',
+ `<defs><radialGradient id="rg" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#fff8e6"/><stop offset=".45" stop-color="#ffd27a"/><stop offset="1" stop-color="#d98a3c"/></radialGradient></defs><rect width="64" height="64" fill="url(#rg)"/>`
+ +ln('M32 8 V56','#fff',2,.55)+ln('M8 32 H56','#fff',2,.55)+spark(32,32,4));
+/* ---------- woods ---------- */
+{const b=C.trunk,d=shade(b,-.35),l=shade(b,.2);
+  tile('trunk',
+   ln('M14 0 q-6 16 0 32 t0 32',d,3,.7)+ln('M34 0 q6 20 0 34 t0 30',d,3,.7)
+  +ln('M52 0 q-4 18 0 32 t0 32',d,2.5,.6)+ln('M4 0 q4 22 0 64',d,2,.5)
+  +rc(22,0,4,64,l,.4)+rc(42,0,2,64,l,.35)
+  +ring(44,26,4,d,1.5,.7)+cc(44,26,1.6,d,.8)
+  +speck(10,[d,l],.4)+bevel(.7));}
+function planks(n){const b=C[n],d=shade(b,-.35),l=shade(b,.2);let o='';
+  for(const x of[0,15,31,47,62])o+=rc(x,0,2,64,d,.9);
+  for(let i=0;i<8;i++){const x=rndT()*56|0,y=rndT()*56|0;
+    o+=ln(`M${x} ${y} q3 8 0 16`,rndT()<.5?d:l,1.2,.5);}
+  o+=ring(10,50,3,l,1.2,.6)+ring(52,14,2.5,d,1.2,.5);
+  tile(n,o+speck(8,[d,l],.35)+bevel(.8));}
 planks('wood');planks('woodDark');
-function thatch(n,ns){const b=C[n];let o='';for(let i=0;i<ns;i++){const x=rndT()*60|0,y=rndT()*56|0,sl=rndT()*6-3;
-  o+=ln(`M${x} ${y} l${sl} 7`,rndT()<.5?shade(b,-.25):shade(b,.2),2,.7);}
-  tile(n,o+rc(0,56,64,8,shade(b,-.2),.6));}
+function thatch(n,ns){const b=C[n],d=shade(b,-.28),l=shade(b,.22);let o='';
+  for(let i=0;i<ns;i++){const x=rndT()*60|0,y=rndT()*54|0,sl=rndT()*6-3;
+    o+=ln(`M${x} ${y} l${sl} 7`,rndT()<.5?d:l,1.6,.6);}
+  for(const y of[20,40])o+=rc(0,y,64,2.5,d,.5)+rc(0,y+2.5,64,1.2,l,.4);
+  tile(n,o+rc(0,56,64,8,d,.55)+bevel(.6));}
 thatch('thatch',34);thatch('thatch2',28);thatch('thatchDark',40);
-{const b=C.torii;tile('torii',rc(12,0,8,64,shade(b,.25),.5)+rc(46,0,4,64,shade(b,-.2),.5)+rc(0,0,64,4,shade(b,-.25),.6)+dots(8,[shade(b,-.2),shade(b,.2)],2));}
-/* --- blossoms & foliage --- */
-function blossom(n,fd){const b=C[n];let o=dots(10,[shade(b,-.18),shade(b,.25)],3);
-  for(let i=0;i<fd;i++){const x=6+rndT()*48,y=6+rndT()*48;
-    for(let k=0;k<5;k++){const a=k/5*6.283;o+=cc(x+Math.cos(a)*4,y+Math.sin(a)*4,2.6,rndT()<.7?'#fff':shade(b,.4),.85);}
-    o+=cc(x,y,2,shade(b,-.25),.8);}
+{const b=C.torii;tile('torii',
+  rc(12,0,8,64,shade(b,.3),.5)+rc(24,0,2,64,shade(b,.2),.4)
+ +rc(46,0,4,64,shade(b,-.25),.5)+rc(54,0,2,64,shade(b,-.25),.4)
+ +rc(0,0,64,3.5,shade(b,-.3),.6)
+ +speck(8,[shade(b,-.25),shade(b,.25)],.4)+bevel(.7));}
+/* ---------- blossoms & foliage ---------- */
+function blossom(n,fd){const b=C[n],d=shade(b,-.22),l=shade(b,.35);
+  let o=blotch(3,l,8,14,.25)+blotch(3,d,7,12,.2)+speck(14,[d,l],.4);
+  const fl=(x,y,s,pet)=>{let q='';
+    for(let k=0;k<5;k++){const a=k/5*6.283-.5;
+      q+=cc(x+Math.cos(a)*4*s,y+Math.sin(a)*4*s,2.7*s,pet);
+      q+=cc(x+Math.cos(a)*4*s-.8*s,y+Math.sin(a)*4*s-.8*s,1*s,'#ffffff',.55);}
+    q+=cc(x,y,2*s,shade(b,-.3),.9)+cc(x-.6*s,y-.6*s,.8*s,'#fff',.8);
+    return q;};
+  for(let i=0;i<fd;i++)o+=fl(6+rndT()*50,6+rndT()*50,.9+rndT()*.5,rndT()<.6?l:'#ffffff');
   tile(n,o);}
 blossom('sakura1',5);blossom('sakura2',4);blossom('sakura3',6);blossom('sakura4',3);
-function pineT(n){const b=C[n];let o='';for(let i=0;i<12;i++){const x=rndT()*58,y=rndT()*56,a=rndT()*Math.PI;
-  o+=(i%2?ln(`M${x} ${y} l${Math.cos(a)*7} ${Math.sin(a)*7}`,shade(b,.2),2,.7):ln(`M${x} ${y} l${Math.cos(a)*8} ${Math.sin(a)*8}`,shade(b,-.22),2,.7));}
-  tile(n,o+dots(6,[shade(b,.15)],2));}
+function pineT(n){const b=C[n],d=shade(b,-.25),l=shade(b,.22);let o='';
+  for(let i=0;i<10;i++){const x=4+rndT()*54,y=4+rndT()*52;
+    for(let k=0;k<5;k++){const a=rndT()*Math.PI;
+      o+=ln(`M${x} ${y} l${(Math.cos(a)*7).toFixed(1)} ${(Math.sin(a)*-7).toFixed(1)}`,k%2?l:d,1.4,.6);}}
+  tile(n,o+speck(10,[d,l],.35)+blotch(2,d,8,14,.25));}
 pineT('pine');pineT('pine2');
-function bambooT(n){const b=C[n];
-  tile(n,rc(18,0,7,64,shade(b,.3),.5)+rc(44,0,3,64,shade(b,-.2),.4)+rc(0,28,64,4,shade(b,-.35))+rc(0,24,64,3,shade(b,.25),.8)
-    +rc(0,0,3,64,shade(b,-.25),.6)+rc(61,0,3,64,shade(b,-.25),.6));}
+function bambooT(n){const b=C[n],d=shade(b,-.3),l=shade(b,.3);
+  tile(n, rc(18,0,7,64,l,.5)+rc(26,0,2,64,l,.4)
+    +rc(44,0,3,64,d,.4)+rc(52,0,1.5,64,d,.3)
+    +rc(0,28,64,4,d)+rc(0,24,64,3,l,.8)+rc(0,32,64,1.5,l,.4)
+    +rc(0,0,3,64,d,.5)+rc(61,0,3,64,d,.5)
+    +rc(36,0,1.5,64,l,.3)+speck(6,[d,l],.3));}
 bambooT('bamboo');bambooT('bamboo2');
-{const b=C.bambooLeaf;tile('bambooLeaf',`<path d="M6 46 Q22 18 44 26 Q26 34 6 46 Z" fill="${shade(b,-.25)}"/><path d="M20 54 Q40 34 58 40 Q40 48 20 54 Z" fill="${shade(b,.15)}"/><path d="M10 22 Q28 8 46 14 Q28 20 10 22 Z" fill="${shade(b,-.1)}"/>`+ln('M4 58 Q30 30 56 18',shade(b,-.3),2.5,.8)+dots(6,[shade(b,.2)],2));}
-{const b=C.fence;let o='';for(const x of[0,12,26,40,54])o+=rc(x,0,10,64,shade(b,rndT()*.14-.04));
-  for(const x of[10,24,38,52])o+=rc(x,0,2,64,shade(b,-.35),.9);
-  tile('fence',o+rc(0,20,64,3,shade(b,-.25),.6)+rc(0,44,64,3,shade(b,-.25),.6)+dots(8,[shade(b,-.25),shade(b,.2)],2));}
-function flowerBody(pc){const g=C.grass2;let o=rc(0,0,64,64,hex(g))+dots(10,[shade(g,-.2),shade(g,.2)],2);
-  const fl=(x,y,s)=>{let q='';for(let k=0;k<6;k++){const a=k/6*6.283;q+=cc(x+Math.cos(a)*5*s,y+Math.sin(a)*5*s,3.4*s,pc);}return q+cc(x,y,3*s,'#fff3c0');};
-  return o+fl(24,26,1.3)+fl(48,44,.9);}
+{const b=C.bambooLeaf,d=shade(b,-.3),l=shade(b,.25);
+  tile('bambooLeaf',
+   `<path d="M6 46 Q22 18 44 26 Q26 34 6 46 Z" fill="${d}"/>`+
+   `<path d="M20 54 Q40 34 58 40 Q40 48 20 54 Z" fill="${b}"/>`+
+   `<path d="M10 22 Q28 8 46 14 Q28 20 10 22 Z" fill="${l}" opacity=".9"/>`+
+   ln('M8 44 Q28 26 42 27',d,1,.5)+ln('M24 52 Q42 38 56 41',shade(b,-.15),1,.5)
+  +ln('M4 58 Q30 30 56 18',shade(b,-.35),2.5,.8)
+  +speck(6,[l,d],.3));}
+{const b=C.fence;let o='';
+  for(const x of[0,12,26,40,54])o+=rc(x,0,10,64,shade(b,rndT()*.16-.05));
+  for(const x of[10,24,38,52]){o+=rc(x,0,2,64,shade(b,-.35),.9);o+=rc(x+2,0,1,64,shade(b,.2),.4);}
+  o+=rc(0,20,64,3,shade(b,-.25),.6)+rc(0,44,64,3,shade(b,-.25),.6)
+    +rc(0,23,64,1.2,shade(b,.2),.4)+rc(0,47,64,1.2,shade(b,.2),.4)
+    +lines(6,[shade(b,-.2),shade(b,.18)],6,true)
+    +speck(6,[shade(b,-.25)],.3)+bevel(.8);
+  tile('fence',o);}
+function flowerBody(pc){const g=C.grass2;
+  let o=rc(0,0,64,64,hex(g))+blotch(2,shade(g,-.15),8,14,.25)
+    +speck(14,[shade(g,-.25),shade(g,.2)],.4)+tuft(6,[shade(g,-.3),shade(g,.3)]);
+  const daisy=(x,y,s)=>{let q='';
+    for(let k=0;k<6;k++){const a=k/6*6.283;q+=cc(x+Math.cos(a)*5*s,y+Math.sin(a)*5*s,3.2*s,pc);}
+    return q+cc(x,y,3*s,'#fff3c0')+cc(x-.8*s,y-.8*s,1.2*s,'#fff',.8);};
+  return o+daisy(24,26,1.3)+daisy(48,44,.9)+daisy(40,10,.6);}
 tile('flower1',flowerBody(hex(C.flower1)));
 tile('flower2',flowerBody(hex(C.flower2)));
+
+if(TILES.length!==COLS*ROWS)console.warn(`atlas mismatch: ${TILES.length} tiles for ${COLS}×${ROWS}`);
 
 /* --- rasterize SVG tiles into one atlas texture --- */
 const atlas=document.createElement('canvas');atlas.width=COLS*TS;atlas.height=ROWS*TS;
@@ -156,8 +296,8 @@ const imgs=await Promise.all(TILES.map(t=>new Promise(res=>{
 imgs.forEach((im,i)=>actx.drawImage(im,(i%COLS)*TS,((i/COLS)|0)*TS,TS,TS));
 const atlasTex=new THREE.CanvasTexture(atlas);
 atlasTex.colorSpace=THREE.SRGBColorSpace;
-atlasTex.magFilter=THREE.NearestFilter;      /* crisp pixel look up close   */
-atlasTex.minFilter=THREE.LinearMipmapLinearFilter; /* smooth when far away  */
+atlasTex.magFilter=THREE.NearestFilter;
+atlasTex.minFilter=THREE.LinearMipmapLinearFilter;
 const tileIdx=new Map();TILES.forEach((t,i)=>tileIdx.set(C[t.name],i));
 
 /* patch any material: per-instance tile index remaps face UVs onto the atlas */
@@ -166,14 +306,12 @@ function texMat(m){
   m.onBeforeCompile=s=>{
     s.vertexShader='attribute float aTile;\n'+s.vertexShader.replace('#include <uv_vertex>',
 `#include <uv_vertex>
-#ifdef USE_MAP
 {
   float ti=aTile;
-  float tx=(mod(ti,${COLS}.0)+0.04+uv.x*0.92)/${COLS}.0;
-  float ty=(${ROWS-1}.0-floor(ti/${COLS}.0)+0.04+uv.y*0.92)/${ROWS}.0;
+  float tx=(mod(ti,${COLS}.0)+0.05+uv.x*0.90)/${COLS}.0;
+  float ty=(${ROWS-1}.0-floor(ti/${COLS}.0)+0.05+uv.y*0.90)/${ROWS}.0;
   vMapUv=vec2(tx,ty);
-}
-#endif`);
+}`);
   };
   return m;
 }
@@ -685,6 +823,7 @@ sheet2.position.set(8,-21.5,44.7); scene.add(sheet2);
 
 /* ============ build instanced meshes with per-block textures ============ */
 const unit=new THREE.BoxGeometry(1,1,1);
+atlasTex.anisotropy=renderer.capabilities.getMaxAnisotropy();
 
 function buildInstanced(src,mat,cast,recv){
   const list=(src instanceof Map)?[...src]:src;
